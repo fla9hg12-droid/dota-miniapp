@@ -3,437 +3,373 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080d18">
+<meta name="theme-color" content="#080b13">
 <title>Dota Assistant+</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
 :root {
-  color-scheme: dark;
-  --bg: #080d18;
-  --surface: rgba(18,27,44,.88);
-  --surface-2: #1b2940;
-  --surface-3: #243650;
-  --text: #f2f6ff;
-  --muted: #9aabc4;
-  --accent: #ff765e;
-  --accent-2: #ffad70;
-  --green: #63e0a4;
-  --line: rgba(190,211,245,.13);
-  --shadow: 0 18px 48px rgba(0,0,0,.28);
+  --bg:#080b13;
+  --panel:#111827;
+  --panel2:#172235;
+  --panel3:#202e45;
+  --text:#f4f6fb;
+  --muted:#9ba9bd;
+  --red:#e85b48;
+  --gold:#e9b86c;
+  --green:#57d69a;
+  --line:rgba(211,225,247,.12);
+  --shadow:0 18px 55px rgba(0,0,0,.38);
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-height: 100%;
-  background: var(--bg);
-}
+* {box-sizing:border-box}
 
 body {
-  margin: 0;
-  min-height: 100vh;
-  padding-bottom: 42px;
-  color: var(--text);
+  margin:0;
+  min-height:100vh;
+  padding-bottom:40px;
+  color:var(--text);
+  font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   background:
-    radial-gradient(ellipse at 12% 0%, rgba(255,118,94,.13), transparent 34rem),
-    radial-gradient(ellipse at 90% 12%, rgba(70,135,205,.14), transparent 32rem),
-    linear-gradient(160deg,#0b1220 0%,#080d18 65%,#0d1422 100%);
-  font: 14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    radial-gradient(ellipse at 12% -5%,rgba(232,91,72,.22),transparent 34rem),
+    radial-gradient(ellipse at 100% 20%,rgba(58,105,159,.20),transparent 32rem),
+    linear-gradient(145deg,#0b1220,#080b13 58%,#101827);
 }
 
 header {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  padding: 17px max(16px,calc((100vw - 1120px)/2));
-  background: rgba(8,13,24,.88);
-  border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 8px 30px rgba(0,0,0,.18);
+  position:sticky;
+  top:0;
+  z-index:5;
+  padding:15px max(14px,calc((100vw - 1120px)/2));
+  background:rgba(8,12,21,.90);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:blur(18px);
+  box-shadow:0 10px 35px rgba(0,0,0,.24);
 }
 
 h1 {
-  margin: 0 0 13px;
-  font-size: clamp(20px,3vw,26px);
-  letter-spacing: -.7px;
+  font-size:clamp(20px,3vw,27px);
+  letter-spacing:-.7px;
+  margin:0 0 12px;
 }
 
-h1::before {
-  content: "⚔ ";
-  color: var(--accent);
-}
+h1:before {content:"⚔ ";color:var(--red)}
 
-h2 {
-  margin: 0;
-  font-size: 19px;
-  letter-spacing: -.3px;
-}
+h2 {font-size:20px;margin:18px 0 12px}
 
 h3 {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--muted);
-  margin: 0 0 10px;
+  font-size:12px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:var(--gold);
 }
 
 input,select {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px 13px;
-  margin-top: 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  outline: none;
-  background: #111c2d;
-  color: var(--text);
-  font: inherit;
-  transition: .2s ease;
+  width:100%;
+  min-height:43px;
+  padding:10px 13px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#111b2b;
+  color:var(--text);
+  margin-top:8px;
+  font:inherit;
+  outline:none;
+  transition:.2s;
 }
 
 input:focus,select:focus {
-  border-color: rgba(255,145,112,.75);
-  box-shadow: 0 0 0 3px rgba(255,118,94,.12);
+  border-color:var(--red);
+  box-shadow:0 0 0 3px rgba(232,91,72,.13);
 }
 
-input::placeholder {
-  color: #71839f;
-}
+input::placeholder {color:#718198}
 
 .row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px;
 }
 
 .tabs,.chips,.picks {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  margin-top: 11px;
-  scrollbar-width: thin;
+  display:flex;
+  gap:7px;
+  overflow:auto;
+  margin-top:11px;
+  scrollbar-width:thin;
 }
 
 .tab,.chip,.btn {
-  border: 1px solid var(--line);
-  background: #142137;
-  color: var(--muted);
-  padding: 9px 14px;
-  border-radius: 11px;
-  white-space: nowrap;
-  font: inherit;
-  cursor: pointer;
-  transition: transform .18s,background .18s,border-color .18s;
+  border:1px solid var(--line);
+  background:#152238;
+  color:var(--muted);
+  padding:10px 14px;
+  border-radius:11px;
+  white-space:nowrap;
+  font:inherit;
+  cursor:pointer;
+  transition:.2s;
 }
 
 .tab:hover,.chip:hover,.btn:hover {
-  transform: translateY(-1px);
-  border-color: rgba(255,255,255,.25);
+  transform:translateY(-2px);
 }
 
 .tab.active,.chip.active,.btn {
-  background: linear-gradient(135deg,var(--accent),#e85c54);
-  border-color: transparent;
-  color: white;
-  font-weight: 700;
-  box-shadow: 0 7px 20px rgba(232,92,84,.2);
+  background:linear-gradient(135deg,#f07859,#c9423e);
+  border-color:transparent;
+  color:white;
+  font-weight:700;
+  box-shadow:0 7px 22px rgba(201,66,62,.24);
 }
 
 .panel {
-  display: none;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 22px 16px;
+  display:none;
+  max-width:1120px;
+  margin:auto;
+  padding:20px 15px;
 }
 
 .panel.active {
-  display: block;
-  animation: appear .25s ease both;
+  display:block;
+  animation:fade .3s ease;
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+@keyframes fade {
+  from {opacity:0;transform:translateY(7px)}
+  to {opacity:1;transform:translateY(0)}
 }
 
 .grid {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 11px;
-  margin: 16px 0 24px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:15px 0 22px;
 }
 
 .hero {
-  min-width: 0;
-  overflow: hidden;
-  cursor: pointer;
-  position: relative;
-  background: linear-gradient(145deg,rgba(28,42,64,.96),rgba(15,24,40,.96));
-  border: 1px solid var(--line);
-  border-radius: 15px;
-  box-shadow: 0 8px 22px rgba(0,0,0,.14);
-  transition: transform .2s,border-color .2s,box-shadow .2s;
+  background:linear-gradient(145deg,#1a273c,#0e1624);
+  border:1px solid var(--line);
+  border-radius:15px;
+  overflow:hidden;
+  cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.2);
+  transition:.25s;
 }
 
 .hero:hover {
-  transform: translateY(-3px);
-  border-color: rgba(255,145,112,.55);
-  box-shadow: var(--shadow);
+  transform:translateY(-4px);
+  border-color:var(--red);
+  box-shadow:var(--shadow);
 }
 
 .hero img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  object-fit: cover;
-  background: #0c1524;
+  display:block;
+  width:100%;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  background:#0b1422;
 }
 
 .hero b,.hero small {
-  display: block;
-  padding: 5px 9px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display:block;
+  padding:5px 9px;
 }
 
-.hero b {
-  font-size: 13px;
-}
-
-.hero small {
-  padding: 1px 9px 9px;
-  color: var(--green);
-  font-size: 11px;
-}
+.hero small {color:var(--green)}
 
 .note,.muted {
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.55;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.55;
 }
 
 .block {
-  background: linear-gradient(145deg,rgba(24,36,57,.94),rgba(15,24,40,.94));
-  border: 1px solid var(--line);
-  border-radius: 17px;
-  padding: 16px;
-  margin: 13px 0;
-  box-shadow: 0 10px 28px rgba(0,0,0,.14);
+  background:linear-gradient(145deg,#172336,#0e1624);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:16px;
+  margin:13px 0;
+  box-shadow:0 10px 28px rgba(0,0,0,.2);
 }
 
 .block label {
-  display: block;
-  margin-top: 12px;
-}
-
-.block label:first-child {
-  margin-top: 0;
+  display:block;
+  margin-top:12px;
 }
 
 .pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  padding: 6px 8px;
-  border-radius: 9px;
-  margin: 4px;
-  font-size: 11px;
-  color: var(--text);
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  padding:7px;
+  border-radius:9px;
+  margin:4px;
+  color:var(--text);
+  font-size:11px;
 }
 
 .pick img {
-  width: 42px;
-  height: 24px;
-  object-fit: cover;
-  border-radius: 4px;
+  width:42px;
+  height:24px;
+  object-fit:cover;
 }
 
 .pick button {
-  background: none;
-  color: #ff9b8c;
-  border: 0;
-  cursor: pointer;
-  font-size: 16px;
+  background:none;
+  color:#ff9b8c;
+  border:0;
+  cursor:pointer;
+  font-size:16px;
 }
 
 .result {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px;
-  background: #142137;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  margin: 8px 0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  background:linear-gradient(120deg,#17263b,#111b2b);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin:9px 0;
 }
 
 .result img {
-  width: 82px;
-  height: 46px;
-  object-fit: cover;
-  border-radius: 7px;
+  width:82px;
+  height:46px;
+  object-fit:cover;
+  border-radius:8px;
 }
 
-.result div {
-  flex: 1;
-  min-width: 0;
-}
+.result div {flex:1;min-width:0}
 
-.good {
-  color: var(--green);
-  font-weight: 800;
-}
+.good {color:var(--green);font-weight:bold}
 
 .modal {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(1,5,12,.78);
-  z-index: 20;
-  align-items: end;
-  backdrop-filter: blur(7px);
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(1,4,10,.85);
+  z-index:20;
+  align-items:end;
+  backdrop-filter:blur(9px);
 }
 
-.modal.open {
-  display: flex;
-}
+.modal.open {display:flex}
 
 .sheet {
-  background: #101b2c;
-  border: 1px solid var(--line);
-  width: 100%;
-  max-height: 92vh;
-  overflow: auto;
-  padding: 17px;
-  border-radius: 22px 22px 0 0;
-  box-shadow: var(--shadow);
+  background:linear-gradient(160deg,#172337,#0d1523);
+  border:1px solid var(--line);
+  width:100%;
+  max-height:93vh;
+  overflow:auto;
+  padding:17px;
+  border-radius:22px 22px 0 0;
+  box-shadow:var(--shadow);
 }
 
 .sheettop {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding-bottom:13px;
+  border-bottom:1px solid var(--line);
 }
 
 .sheettop img {
-  width: 104px;
-  border-radius: 9px;
+  width:115px;
+  aspect-ratio:16/9;
+  object-fit:cover;
+  border-radius:10px;
 }
 
+.sheettop b {font-size:18px}
+
 .close {
-  margin-left: auto;
-  background: var(--surface-2);
-  color: white;
-  border: 1px solid var(--line);
-  padding: 9px 12px;
-  border-radius: 10px;
-  cursor: pointer;
+  margin-left:auto;
+  background:var(--panel3);
+  color:white;
+  border:1px solid var(--line);
+  padding:10px;
+  border-radius:10px;
+  cursor:pointer;
 }
 
 .items {
-  display: grid;
-  grid-template-columns: repeat(3,1fr);
-  gap: 9px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
 }
 
 .item {
-  text-align: center;
-  font-size: 10px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  overflow-wrap:anywhere;
+  background:rgba(7,13,23,.6);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:8px;
+  min-width:0;
 }
 
 .item img {
-  width: 100%;
-  aspect-ratio: 1.4;
-  object-fit: contain;
-  background: #0a1321;
-  border-radius: 7px;
+  width:100%;
+  height:65px;
+  object-fit:contain;
+  margin-bottom:5px;
 }
 
+.item span {display:block}
+
 .phase {
-  font-weight: 800;
-  margin: 13px 0 7px;
-  color: var(--accent-2);
+  font-weight:bold;
+  margin:16px 0 9px;
+  color:var(--gold);
+  font-size:12px;
 }
 
 .ward {
-  width: 100%;
-  max-width: 520px;
-  display: block;
-  margin: 14px auto;
-  background: #20372b;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  width:100%;
+  max-width:500px;
+  display:block;
+  margin:15px auto;
+  border-radius:14px;
 }
 
-.tag {
-  color: var(--green);
-  font-size: 11px;
-  font-weight: 700;
-}
+.tag {color:var(--green)}
 
 #badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 3px 8px;
-  border-radius: 20px;
-  background: rgba(255,255,255,.07);
+  display:inline-block;
+  padding:4px 9px;
+  background:rgba(255,255,255,.08);
+  border-radius:20px;
 }
 
-@media (min-width:520px) {
-  .grid {
-    grid-template-columns: repeat(3,minmax(0,1fr));
-  }
+@media(min-width:520px) {
+  .grid {grid-template-columns:repeat(3,1fr)}
 }
 
-@media (min-width:760px) {
-  header {
-    padding-top: 18px;
-    padding-bottom: 16px;
-  }
-
-  .grid {
-    grid-template-columns: repeat(5,minmax(0,1fr));
-    gap: 13px;
-  }
-
-  .panel {
-    padding-top: 28px;
-  }
-
+@media(min-width:760px) {
+  .grid {grid-template-columns:repeat(5,1fr)}
   .modal {
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
   }
-
   .sheet {
-    max-width: 760px;
-    border-radius: 20px;
+    max-width:780px;
+    border-radius:20px;
   }
-
-  .items {
-    grid-template-columns: repeat(7,1fr);
-  }
+  .items {grid-template-columns:repeat(5,1fr)}
 }
 
-@media (prefers-reduced-motion:reduce) {
+@media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+    animation-duration:.01ms!important;
+    transition-duration:.01ms!important;
   }
 }
 </style>
@@ -482,8 +418,11 @@ input::placeholder {
 </header>
 
 <section class="panel active" id="heroes">
-<h2 style="margin-top:14px">Герои</h2>
+
+<h2>Герои</h2>
+
 <div class="grid" id="heroGrid"></div>
+
 <div id="heroStatus" class="note">Загружаю OpenDota...</div>
 
 <h2>Тир-лист</h2>
@@ -493,10 +432,12 @@ input::placeholder {
 Позиции приблизительные и выведены по ролям героя.
 Винрейт не является гарантией силы героя.
 </p>
+
 </section>
 
 <section class="panel" id="draft">
-<h2 style="margin-top:14px">Помощник драфта</h2>
+
+<h2>Помощник драфта</h2>
 
 <div class="block">
 
@@ -539,10 +480,12 @@ input::placeholder {
 <div id="draftResult" class="note">
 Выбери героев соперника.
 </div>
+
 </section>
 
 <section class="panel" id="support">
-<h2 style="margin-top:14px">Саппорт-помощник</h2>
+
+<h2>Саппорт-помощник</h2>
 
 <div class="block">
 
@@ -571,15 +514,10 @@ input::placeholder {
 Выбери героя и стадию.
 </div>
 
-<svg class="ward" viewBox="0 0 420 280" aria-label="Схема зон вардов">
-
+<svg class="ward" viewBox="0 0 420 280">
 <path d="M12 12H408V268H12Z" fill="#294a38"/>
-
-<path d="M20 260L400 20"
-stroke="#a49b75" stroke-width="38" opacity=".6"/>
-
-<path d="M20 20L400 260"
-stroke="#496a4c" stroke-width="25"/>
+<path d="M20 260L400 20" stroke="#a49b75" stroke-width="38" opacity=".6"/>
+<path d="M20 20L400 260" stroke="#496a4c" stroke-width="25"/>
 
 <g fill="#9ad6ff" stroke="#10202b" stroke-width="2">
 <circle cx="92" cy="205" r="8"/>
@@ -600,13 +538,12 @@ stroke="#496a4c" stroke-width="25"/>
 <text x="182" y="143">B</text>
 <text x="292" y="76">C</text>
 </g>
-
 </svg>
 
 <p class="note">
 Схематичная памятка, не точная игровая карта.
-Точки условные: ставь варды с учётом текущей линии фронта,
-деревьев, высот и опасности.
+Точки условные: учитывай текущую линию фронта,
+деревья, высоты и опасность.
 </p>
 
 </div>
@@ -618,7 +555,6 @@ stroke="#496a4c" stroke-width="25"/>
 
 <div class="block">
 <h3>Советы</h3>
-
 <p class="note">
 • Обновляй обзор перед Рошаном и важными объектами.<br>
 • Не ставь Observer и Sentry в одну очевидную точку без причины.<br>
@@ -626,8 +562,8 @@ stroke="#496a4c" stroke-width="25"/>
 • Саппорт с контролем помогает керри реализовать урон;
 сейв и лечение помогают пережить давление.
 </p>
-
 </div>
+
 </section>
 
 <div class="modal" id="modal">
@@ -636,12 +572,10 @@ stroke="#496a4c" stroke-width="25"/>
 
 <div class="sheettop">
 <img id="mImg">
-
 <div>
 <b id="mName"></b>
 <div id="mMeta" class="muted"></div>
 </div>
-
 <button class="close" id="close">Закрыть</button>
 </div>
 
@@ -675,10 +609,8 @@ stroke="#496a4c" stroke-width="25"/>
 
 <script>
 (()=>{
-
 const API="https://api.opendota.com/api";
 const CDN="https://cdn.cloudflare.steamstatic.com";
-
 const $=id=>document.getElementById(id);
 
 if(window.Telegram?.WebApp){
@@ -711,7 +643,8 @@ async function api(url){
 }
 
 function positions(h){
-  let r=h.roles||[],p=[];
+  let r=h.roles||[];
+  let p=[];
 
   if(r.includes("Carry"))p.push(1,2);
   if(r.includes("Durable")||r.includes("Initiator"))p.push(3);
@@ -761,14 +694,13 @@ function render(){
 
   $("heroGrid").innerHTML=list.map(h=>`
     <div class="hero" data-hero="${h.id}">
-      <img src="${img(h)}">
+      <img src="${img(h)}" loading="lazy">
       <b>${safe(h.localized_name)}</b>
       <small>${stats(h).p?wr(h).toFixed(1)+"% WR":"Нет статистики"}</small>
     </div>
   `).join("");
 
   $("badge").textContent=list.length+" героев";
-
   $("heroStatus").textContent=list.length?"":"Ничего не найдено";
 
   let sorted=[...heroes]
@@ -778,7 +710,7 @@ function render(){
 
   $("tiers").innerHTML=sorted.map((h,i)=>`
     <div class="result">
-      <img src="${img(h)}">
+      <img src="${img(h)}" loading="lazy">
       <div>
         <b>${i+1}. ${safe(h.localized_name)}</b>
         <div class="muted">${wr(h).toFixed(1)}% WR</div>
@@ -787,44 +719,95 @@ function render(){
   `).join("");
 }
 
+/* Загрузка изображений предметов */
+
+function itemImage(it){
+
+  let name=it?.name||"";
+  let raw=it?.img||"";
+
+  if(raw && /^https?:\/\//i.test(raw)){
+    return raw;
+  }
+
+  if(raw && raw.startsWith("/")){
+    return CDN+raw;
+  }
+
+  if(raw){
+    return CDN+"/apps/dota2/images/items/"+raw;
+  }
+
+  if(name){
+    return CDN+"/apps/dota2/images/items/"+name+"_lg.png";
+  }
+
+  return "";
+}
+
 function phase(title,obj){
 
-  let a=Object.entries(obj||{})
+  let list=Object.entries(obj||{})
     .sort((a,b)=>b[1]-a[1])
-    .slice(0,5);
+    .slice(0,8);
 
-  return`
+  return `
     <div class="phase">${title}</div>
     <div class="items">
-      ${a.map(([id])=>{
-        let it=items[id];
 
-        return it?`
-          <div class="item">
-            <img src="${CDN}/apps/dota2/images/items/${it.img}"
-            onerror="this.style.display='none'">
-            <span>${safe(it.dname||it.name)}</span>
-          </div>
-        `:`<div class="item">${id}</div>`;
-      }).join("")||"<span class='muted'>Нет данных</span>"}
+    ${list.map(([id])=>{
+
+      let it=items[id];
+
+      if(!it){
+        return `<div class="item">Предмет #${safe(id)}</div>`;
+      }
+
+      let src=itemImage(it);
+
+      return `
+        <div class="item">
+
+          <img
+            src="${src}"
+            alt="${safe(it.dname||it.name)}"
+            loading="lazy"
+            onerror="
+              if(!this.dataset.fallback){
+                this.dataset.fallback='1';
+                this.src='${CDN}/apps/dota2/images/items/${safe(it.name||"")}_lg.png';
+              }else{
+                this.style.display='none';
+              }
+            "
+          >
+
+          <span>${safe(it.dname||it.name||"Предмет")}</span>
+
+        </div>
+      `;
+
+    }).join("")||"<span class='muted'>Нет данных</span>"}
+
     </div>
   `;
 }
 
 const situational=[
   ["Black King Bar","15–25 мин","Против сильного магического урона и контроля."],
-  ["Force Staff","12–22 мин","Для спасения себя или союзника, выхода из опасной зоны."],
-  ["Glimmer Cape","12–20 мин","Для сейва союзника и защиты от магического урона."],
-  ["Lotus Orb","20–30 мин","Против направленных заклинаний и дебаффов."],
+  ["Force Staff","12–22 мин","Для спасения себя или союзника."],
+  ["Glimmer Cape","12–20 мин","Для сейва союзника."],
+  ["Lotus Orb","20–30 мин","Против направленных заклинаний."],
   ["Ghost Scepter","10–20 мин","Против физического фокуса."],
-  ["Aeon Disk","25–35 мин","Если тебя первым находят и быстро убивают."],
-  ["Pipe of Insight","18–28 мин","Когда команде нужен сейв против магического урона."],
-  ["Shiva's Guard","25–35 мин","Против лечения, регенерации и физического урона по области."]
+  ["Aeon Disk","25–35 мин","Если тебя первым находят."],
+  ["Pipe of Insight","18–28 мин","Против магического урона."],
+  ["Shiva's Guard","25–35 мин","Против лечения и физического урона."]
 ];
 
 async function openHero(id){
 
-  let h=byId[id],t=++token;
+  let h=byId[id];
+  let t=++token;
 
   if(!h)return;
 
@@ -844,10 +827,11 @@ async function openHero(id){
   $("mStats").textContent=
     `${s.p.toLocaleString("ru-RU")} пиков · ${wr(h).toFixed(1)}% побед`;
 
-  $("mItems").textContent="Загружаю...";
+  $("mItems").textContent="Загружаю предметы...";
+  $("mMatchups").textContent="Загружаю матчапы...";
 
   $("mSituational").innerHTML=
-    "<p class='note'>Тайминги ориентировочные: темп фарма, линия и ситуация могут сильно их менять. Не покупай предмет только из-за таймера.</p>"+
+    "<p class='note'>Тайминги ориентировочные. Выбор предметов зависит от игры.</p>"+
     situational.map(x=>`
       <p>
         <b>${x[0]}</b>
@@ -856,7 +840,6 @@ async function openHero(id){
       </p>
     `).join("");
 
-  $("mMatchups").textContent="Загружаю...";
   $("modal").classList.add("open");
 
   let r=await Promise.allSettled([
@@ -872,13 +855,14 @@ async function openHero(id){
 
     $("mItems").innerHTML=
       phase("Старт · 0–5 мин",p.start_game_items)+
-      phase("Ранняя игра · примерно 5–15 мин",p.early_game_items)+
-      phase("Средняя игра · примерно 15–30 мин",p.mid_game_items)+
+      phase("Ранняя игра · 5–15 мин",p.early_game_items)+
+      phase("Средняя игра · 15–30 мин",p.mid_game_items)+
       phase("Поздняя игра · 30+ мин",p.late_game_items);
 
   }else{
 
-    $("mItems").textContent="Не удалось загрузить популярность предметов.";
+    $("mItems").textContent=
+      "Не удалось загрузить предметы. Попробуй обновить страницу.";
   }
 
   if(r[1].status==="fulfilled"){
@@ -907,7 +891,10 @@ function pickPool(input,output,arr,type){
   let q=$(input).value.toLowerCase();
 
   $(output).innerHTML=heroes
-    .filter(h=>!arr.includes(h.id)&&h.localized_name.toLowerCase().includes(q))
+    .filter(h=>
+      !arr.includes(h.id)&&
+      h.localized_name.toLowerCase().includes(q)
+    )
     .slice(0,10)
     .map(h=>`
       <button class="pick" data-add="${h.id}" data-type="${type}">
@@ -982,12 +969,7 @@ async function draft(){
         match.reduce((s,x)=>s+x.wins/x.games_played,0)/match.length:
         null;
 
-      out.push({
-        h,
-        avg,
-        n:match.length,
-        wr:wr(h)
-      });
+      out.push({h,avg,n:match.length,wr:wr(h)});
     }
   }
 
@@ -1002,7 +984,7 @@ async function draft(){
           <b>${i+1}. ${safe(x.h.localized_name)}</b>
           <div class="muted">
             ${x.n?
-              `Средний матчап против выбранных врагов: ${(x.avg*100).toFixed(1)}%`:
+              `Средний матчап: ${(x.avg*100).toFixed(1)}%`:
               "Мало матчап-данных"}
             · Общий WR ${x.wr.toFixed(1)}%
           </div>
@@ -1013,7 +995,7 @@ async function draft(){
         <b class="good">${x.n?(x.avg*100).toFixed(0)+"%":"—"}</b>
       </div>
     `).join("")+
-    "<p class='note'>Сортировка основана на матчапах OpenDota; при малом числе матчей оценка ненадёжна. Фильтр позиции приблизительный, союзная синергия здесь не является отдельной статистической моделью.</p>";
+    "<p class='note'>Данные основаны на матчапах OpenDota. При малом числе матчей оценка ненадёжна.</p>";
 }
 
 function renderSupport(){
@@ -1030,9 +1012,9 @@ function renderSupport(){
 
   let text={
 
-    lane:"На линии обеспечь обзор подходов для защиты от ганга и следи за рунами/проходами. Не ставь вард на очевидное место, если его легко проверить.",
+    lane:"На линии обеспечь обзор подходов для защиты от ганга. Следи за рунами и проходами.",
 
-    mid:"Ставь обзор на входах в территорию, где команда планирует фармить или драться. Перед объектами обновляй обзор вместе с командой.",
+    mid:"Ставь обзор на входах в территорию, где команда планирует фармить или драться.",
 
     late:"Контролируй подходы к Рошану и безопасные маршруты. Не заходи в тёмную территорию один ради варда."
 
@@ -1040,8 +1022,7 @@ function renderSupport(){
 
   $("wardAdvice").innerHTML=`
     <b>${safe(h.localized_name)} · ${side}</b><br>
-    ${text[stage]}<br>
-    <span class="muted">Точки на рисунке — условная схема, не точные координаты.</span>
+    ${text[stage]}
   `;
 
   let carry=heroes
@@ -1058,7 +1039,7 @@ function renderSupport(){
     .slice(0,6);
 
   $("partners").innerHTML=
-    "<p class='note'>Примеры керри для линии по совместимости ролей, не точный рейтинг синергии.</p>"+
+    "<p class='note'>Примеры керри по совместимости ролей, не точный рейтинг синергии.</p>"+
     carry.map(x=>`
       <span class="pick">
         <img src="${img(x)}">
@@ -1066,6 +1047,8 @@ function renderSupport(){
       </span>
     `).join("");
 }
+
+/* Переключение вкладок */
 
 document.querySelectorAll(".tab").forEach(b=>{
 
@@ -1075,7 +1058,6 @@ document.querySelectorAll(".tab").forEach(b=>{
       .forEach(x=>x.classList.remove("active"));
 
     b.classList.add("active");
-
     $(b.dataset.tab).classList.add("active");
 
     $("position").style.display=
@@ -1086,7 +1068,6 @@ document.querySelectorAll(".tab").forEach(b=>{
 
     $("rank").parentElement.style.display=
       b.dataset.tab==="heroes"?"grid":"none";
-
   };
 
 });
@@ -1122,7 +1103,6 @@ $("position").onclick=e=>{
     .forEach(x=>x.classList.remove("active"));
 
   b.classList.add("active");
-
   pos=b.dataset.pos;
 
   render();
@@ -1143,11 +1123,11 @@ document.addEventListener("click",e=>{
 
     let arr=a.dataset.type==="enemy"?enemy:ally;
 
-    if(arr.length<5)
+    if(arr.length<5&&!arr.includes(+a.dataset.add)){
       arr.push(+a.dataset.add);
+    }
 
     drawPicks();
-
   }
 
   let r=e.target.closest("[data-remove]");
@@ -1159,7 +1139,6 @@ document.addEventListener("click",e=>{
     arr.splice(arr.indexOf(+r.dataset.remove),1);
 
     drawPicks();
-
   }
 
 });
@@ -1169,6 +1148,8 @@ $("analyze").onclick=draft;
 $("supHero").onchange=renderSupport;
 $("side").onchange=renderSupport;
 $("stage").onchange=renderSupport;
+
+/* Первоначальная загрузка данных */
 
 (async()=>{
 
@@ -1181,10 +1162,20 @@ $("stage").onchange=renderSupport;
 
     heroes=h;
 
-    heroes.forEach(x=>byId[x.id]=x);
+    heroes.forEach(x=>{
+      byId[x.id]=x;
+    });
 
-    Object.values(it).forEach(x=>{
-      if(x?.id)items[x.id]=x;
+    Object.entries(it).forEach(([key,x])=>{
+
+      if(x?.id){
+        items[x.id]=x;
+      }
+
+      if(x?.name){
+        items[x.id??key]=x;
+      }
+
     });
 
     $("supHero").innerHTML+=
