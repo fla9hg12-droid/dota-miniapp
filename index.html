@@ -54,7 +54,6 @@ h1 {
 }
 
 h1:before {content:"⚔ ";color:var(--red)}
-
 h2 {font-size:20px;margin:18px 0 12px}
 
 h3 {
@@ -244,7 +243,6 @@ input::placeholder {color:#718198}
 }
 
 .result div {flex:1;min-width:0}
-
 .good {color:var(--green);font-weight:bold}
 
 .modal {
@@ -331,14 +329,6 @@ input::placeholder {color:#718198}
   font-size:12px;
 }
 
-.ward {
-  width:100%;
-  max-width:500px;
-  display:block;
-  margin:15px auto;
-  border-radius:14px;
-}
-
 .tag {color:var(--green)}
 
 #badge {
@@ -346,6 +336,86 @@ input::placeholder {color:#718198}
   padding:4px 9px;
   background:rgba(255,255,255,.08);
   border-radius:20px;
+}
+
+.ward-map {
+  position:relative;
+  width:100%;
+  max-width:650px;
+  margin:16px auto;
+  overflow:hidden;
+  border-radius:14px;
+  border:1px solid var(--line);
+  background:#101827;
+  box-shadow:var(--shadow);
+}
+
+.ward-map img {
+  display:block;
+  width:100%;
+  aspect-ratio:1/1;
+  object-fit:cover;
+}
+
+.ward-markers {
+  position:absolute;
+  inset:0;
+}
+
+.ward-marker {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:29px;
+  height:29px;
+  border-radius:50%;
+  border:2px solid white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:#07111d;
+  font-size:11px;
+  font-weight:900;
+  cursor:pointer;
+  box-shadow:0 2px 12px #000b;
+  z-index:2;
+}
+
+.ward-marker.observer {background:#6dd5ff}
+.ward-marker.sentry {background:#ffd36a}
+
+.ward-marker:hover {
+  transform:translate(-50%,-50%) scale(1.2);
+}
+
+.ward-legend {
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:10px 0;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.ward-legend span {
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.ward-dot {
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  display:inline-block;
+}
+
+.ward-info {
+  background:#111b2b;
+  padding:12px;
+  border-radius:11px;
+  margin-top:10px;
+  color:var(--muted);
+  min-height:45px;
 }
 
 @media(min-width:520px) {
@@ -418,31 +488,22 @@ input::placeholder {color:#718198}
 </header>
 
 <section class="panel active" id="heroes">
-
 <h2>Герои</h2>
-
 <div class="grid" id="heroGrid"></div>
-
 <div id="heroStatus" class="note">Загружаю OpenDota...</div>
-
 <h2>Тир-лист</h2>
 <div id="tiers"></div>
-
 <p class="note">
 Позиции приблизительные и выведены по ролям героя.
 Винрейт не является гарантией силы героя.
 </p>
-
 </section>
 
 <section class="panel" id="draft">
-
 <h2>Помощник драфта</h2>
 
 <div class="block">
-
 <label class="muted">Твоя позиция</label>
-
 <select id="draftPos">
 <option value="1">1 — Carry</option>
 <option value="2">2 — Mid</option>
@@ -452,16 +513,12 @@ input::placeholder {color:#718198}
 </select>
 
 <label class="muted">Пики соперника (до 5)</label>
-
 <input id="enemySearch" placeholder="Найти героя соперника">
-
 <div id="enemyPool"></div>
 <div id="enemies"></div>
 
 <label class="muted">Твои союзники (необязательно)</label>
-
 <input id="allySearch" placeholder="Найти союзника">
-
 <div id="allyPool"></div>
 <div id="allies"></div>
 
@@ -474,36 +531,29 @@ input::placeholder {color:#718198}
 против отмеченных врагов через OpenDota.
 Позиция и синергия оцениваются приблизительно.
 </p>
-
 </div>
 
 <div id="draftResult" class="note">
 Выбери героев соперника.
 </div>
-
 </section>
 
 <section class="panel" id="support">
-
 <h2>Саппорт-помощник</h2>
 
 <div class="block">
-
 <label class="muted">Выбери саппорта</label>
-
 <select id="supHero">
 <option value="">Герой...</option>
 </select>
 
 <label class="muted">Сторона</label>
-
 <select id="side">
 <option>Radiant</option>
 <option>Dire</option>
 </select>
 
 <label class="muted">Стадия игры</label>
-
 <select id="stage">
 <option value="lane">Лайнинг · 0–10 мин</option>
 <option value="mid">Мидгейм · 10–25 мин</option>
@@ -514,38 +564,35 @@ input::placeholder {color:#718198}
 Выбери героя и стадию.
 </div>
 
-<svg class="ward" viewBox="0 0 420 280">
-<path d="M12 12H408V268H12Z" fill="#294a38"/>
-<path d="M20 260L400 20" stroke="#a49b75" stroke-width="38" opacity=".6"/>
-<path d="M20 20L400 260" stroke="#496a4c" stroke-width="25"/>
+<h3>Карта вардов Dota 2</h3>
 
-<g fill="#9ad6ff" stroke="#10202b" stroke-width="2">
-<circle cx="92" cy="205" r="8"/>
-<circle cx="170" cy="145" r="8"/>
-<circle cx="280" cy="78" r="8"/>
-</g>
+<div class="ward-legend">
+<span>
+<i class="ward-dot" style="background:#6dd5ff"></i>
+Observer
+</span>
+<span>
+<i class="ward-dot" style="background:#ffd36a"></i>
+Sentry
+</span>
+</div>
 
-<g fill="#ffd36a" stroke="#30240d" stroke-width="2">
-<circle cx="75" cy="75" r="8"/>
-<circle cx="250" cy="220" r="8"/>
-<circle cx="345" cy="110" r="8"/>
-</g>
+<div class="ward-map" id="wardMap">
+<img
+  src="https://liquipedia.net/commons/Special:FilePath/Game_map_7.42.jpg"
+  alt="Карта Dota 2"
+  onerror="this.alt='Не удалось загрузить карту. Проверь подключение к интернету.'">
+<div class="ward-markers" id="wardMarkers"></div>
+</div>
 
-<g fill="white" font-size="11">
-<text x="25" y="25">Radiant</text>
-<text x="345" y="260">Dire</text>
-<text x="104" y="203">A</text>
-<text x="182" y="143">B</text>
-<text x="292" y="76">C</text>
-</g>
-</svg>
+<div class="ward-info" id="wardInfo">
+Нажми на отметку, чтобы посмотреть рекомендацию.
+</div>
 
 <p class="note">
-Схематичная памятка, не точная игровая карта.
-Точки условные: учитывай текущую линию фронта,
-деревья, высоты и опасность.
+Точки вардов ориентировочные, а не точные игровые координаты.
+Учитывай обзор, деревья, высоты и расположение противников.
 </p>
-
 </div>
 
 <div class="block">
@@ -563,13 +610,10 @@ input::placeholder {color:#718198}
 сейв и лечение помогают пережить давление.
 </p>
 </div>
-
 </section>
 
 <div class="modal" id="modal">
-
 <div class="sheet">
-
 <div class="sheettop">
 <img id="mImg">
 <div>
@@ -603,12 +647,13 @@ input::placeholder {color:#718198}
 <h3>Матчапы</h3>
 <div id="mMatchups"></div>
 </div>
-
 </div>
 </div>
 
 <script>
 (()=>{
+"use strict";
+
 const API="https://api.opendota.com/api";
 const CDN="https://cdn.cloudflare.steamstatic.com";
 const $=id=>document.getElementById(id);
@@ -625,6 +670,8 @@ let enemy=[];
 let ally=[];
 let pos="all";
 let token=0;
+let lastUpdate=0;
+let updating=false;
 
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
@@ -637,14 +684,14 @@ const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({
 const img=h=>CDN+(h?.img||"");
 
 async function api(url){
-  let r=await fetch(url);
-  if(!r.ok)throw Error(r.status);
+  const r=await fetch(url);
+  if(!r.ok)throw Error("HTTP "+r.status);
   return r.json();
 }
 
 function positions(h){
-  let r=h.roles||[];
-  let p=[];
+  const r=h.roles||[];
+  const p=[];
 
   if(r.includes("Carry"))p.push(1,2);
   if(r.includes("Durable")||r.includes("Initiator"))p.push(3);
@@ -655,7 +702,7 @@ function positions(h){
 }
 
 function stats(h){
-  let n=+$("rank").value;
+  const n=+$("rank").value;
 
   if(n)return{
     p:+(h[n+"_pick"]||0),
@@ -673,28 +720,28 @@ function stats(h){
 }
 
 function wr(h){
-  let s=stats(h);
+  const s=stats(h);
   return s.p?s.w/s.p*100:0;
 }
 
 function render(){
 
-  let q=$("search").value.toLowerCase();
-  let sort=$("sort").value;
+  const q=$("search").value.toLowerCase();
+  const sort=$("sort").value;
 
-  let list=heroes.filter(h=>
-    h.localized_name.toLowerCase().includes(q)&&
+  const list=heroes.filter(h=>
+    (h.localized_name||"").toLowerCase().includes(q)&&
     (pos==="all"||positions(h).includes(+pos))
   );
 
   list.sort((a,b)=>
     sort==="wr"?wr(b)-wr(a):
-    a.localized_name.localeCompare(b.localized_name)
+    (a.localized_name||"").localeCompare(b.localized_name||"")
   );
 
   $("heroGrid").innerHTML=list.map(h=>`
     <div class="hero" data-hero="${h.id}">
-      <img src="${img(h)}" loading="lazy">
+      <img src="${img(h)}" loading="lazy" alt="">
       <b>${safe(h.localized_name)}</b>
       <small>${stats(h).p?wr(h).toFixed(1)+"% WR":"Нет статистики"}</small>
     </div>
@@ -703,14 +750,14 @@ function render(){
   $("badge").textContent=list.length+" героев";
   $("heroStatus").textContent=list.length?"":"Ничего не найдено";
 
-  let sorted=[...heroes]
+  const sorted=[...heroes]
     .filter(h=>stats(h).p>=10)
     .sort((a,b)=>wr(b)-wr(a))
     .slice(0,10);
 
   $("tiers").innerHTML=sorted.map((h,i)=>`
     <div class="result">
-      <img src="${img(h)}" loading="lazy">
+      <img src="${img(h)}" loading="lazy" alt="">
       <div>
         <b>${i+1}. ${safe(h.localized_name)}</b>
         <div class="muted">${wr(h).toFixed(1)}% WR</div>
@@ -719,76 +766,44 @@ function render(){
   `).join("");
 }
 
-/* Загрузка изображений предметов */
-
 function itemImage(it){
+  const name=it?.name||"";
+  const raw=it?.img||"";
 
-  let name=it?.name||"";
-  let raw=it?.img||"";
-
-  if(raw && /^https?:\/\//i.test(raw)){
-    return raw;
-  }
-
-  if(raw && raw.startsWith("/")){
-    return CDN+raw;
-  }
-
-  if(raw){
-    return CDN+"/apps/dota2/images/items/"+raw;
-  }
-
-  if(name){
-    return CDN+"/apps/dota2/images/items/"+name+"_lg.png";
-  }
-
+  if(raw&&/^https?:\/\//i.test(raw))return raw;
+  if(raw&&raw.startsWith("/"))return CDN+raw;
+  if(raw)return CDN+"/apps/dota2/images/items/"+raw;
+  if(name)return CDN+"/apps/dota2/images/items/"+name+"_lg.png";
   return "";
 }
 
 function phase(title,obj){
 
-  let list=Object.entries(obj||{})
+  const list=Object.entries(obj||{})
     .sort((a,b)=>b[1]-a[1])
     .slice(0,8);
 
   return `
     <div class="phase">${title}</div>
     <div class="items">
-
     ${list.map(([id])=>{
+      const it=items[id];
 
-      let it=items[id];
+      if(!it)return `<div class="item">Предмет #${safe(id)}</div>`;
 
-      if(!it){
-        return `<div class="item">Предмет #${safe(id)}</div>`;
-      }
-
-      let src=itemImage(it);
+      const src=itemImage(it);
 
       return `
         <div class="item">
-
           <img
-            src="${src}"
+            src="${safe(src)}"
             alt="${safe(it.dname||it.name)}"
             loading="lazy"
-            onerror="
-              if(!this.dataset.fallback){
-                this.dataset.fallback='1';
-                this.src='${CDN}/apps/dota2/images/items/${safe(it.name||"")}_lg.png';
-              }else{
-                this.style.display='none';
-              }
-            "
-          >
-
+            onerror="this.style.display='none'">
           <span>${safe(it.dname||it.name||"Предмет")}</span>
-
         </div>
       `;
-
     }).join("")||"<span class='muted'>Нет данных</span>"}
-
     </div>
   `;
 }
@@ -806,8 +821,8 @@ const situational=[
 
 async function openHero(id){
 
-  let h=byId[id];
-  let t=++token;
+  const h=byId[id];
+  const t=++token;
 
   if(!h)return;
 
@@ -822,7 +837,7 @@ async function openHero(id){
     (h.roles||[]).join(" · ")+
     " | Позиции примерно: "+positions(h).join(", ");
 
-  let s=stats(h);
+  const s=stats(h);
 
   $("mStats").textContent=
     `${s.p.toLocaleString("ru-RU")} пиков · ${wr(h).toFixed(1)}% побед`;
@@ -842,16 +857,16 @@ async function openHero(id){
 
   $("modal").classList.add("open");
 
-  let r=await Promise.allSettled([
+  const results=await Promise.allSettled([
     api(`${API}/heroes/${id}/itemPopularity`),
     api(`${API}/heroes/${id}/matchups`)
   ]);
 
   if(t!==token)return;
 
-  if(r[0].status==="fulfilled"){
+  if(results[0].status==="fulfilled"){
 
-    let p=r[0].value;
+    const p=results[0].value;
 
     $("mItems").innerHTML=
       phase("Старт · 0–5 мин",p.start_game_items)+
@@ -860,45 +875,42 @@ async function openHero(id){
       phase("Поздняя игра · 30+ мин",p.late_game_items);
 
   }else{
-
-    $("mItems").textContent=
-      "Не удалось загрузить предметы. Попробуй обновить страницу.";
+    $("mItems").textContent="Не удалось загрузить предметы.";
   }
 
-  if(r[1].status==="fulfilled"){
+  if(results[1].status==="fulfilled"){
 
-    let a=r[1].value
+    const a=results[1].value
       .filter(x=>x.games_played>=50&&byId[x.hero_id])
       .sort((a,b)=>a.wins/a.games_played-b.wins/b.games_played)
       .slice(0,5);
 
     $("mMatchups").innerHTML=a.map(x=>`
       <div class="pick">
-        <img src="${img(byId[x.hero_id])}">
+        <img src="${img(byId[x.hero_id])}" alt="">
         ${safe(byId[x.hero_id].localized_name)}
         · ${(x.wins/x.games_played*100).toFixed(1)}% WR
       </div>
     `).join("")||"Недостаточно матчей.";
 
   }else{
-
     $("mMatchups").textContent="Ошибка загрузки матчапов.";
   }
 }
 
 function pickPool(input,output,arr,type){
 
-  let q=$(input).value.toLowerCase();
+  const q=$(input).value.toLowerCase();
 
   $(output).innerHTML=heroes
     .filter(h=>
       !arr.includes(h.id)&&
-      h.localized_name.toLowerCase().includes(q)
+      (h.localized_name||"").toLowerCase().includes(q)
     )
     .slice(0,10)
     .map(h=>`
       <button class="pick" data-add="${h.id}" data-type="${type}">
-        <img src="${img(h)}">
+        <img src="${img(h)}" alt="">
         ${safe(h.localized_name)} +
       </button>
     `).join("");
@@ -906,19 +918,18 @@ function pickPool(input,output,arr,type){
 
 function drawPicks(){
 
-  for(let [arr,id,type] of [
+  for(const [arr,id,type] of [
     [enemy,"enemies","enemy"],
     [ally,"allies","ally"]
   ]){
 
     $(id).innerHTML=arr.map(n=>`
       <span class="pick">
-        <img src="${img(byId[n])}">
+        <img src="${img(byId[n])}" alt="">
         ${safe(byId[n].localized_name)}
         <button data-remove="${n}" data-type="${type}">×</button>
       </span>
     `).join("");
-
   }
 
   pickPool("enemySearch","enemyPool",enemy,"enemy");
@@ -932,9 +943,9 @@ async function draft(){
     return;
   }
 
-  let p=+$("draftPos").value;
+  const p=+$("draftPos").value;
 
-  let candidates=heroes
+  const candidates=heroes
     .filter(h=>
       !enemy.includes(h.id)&&
       !ally.includes(h.id)&&
@@ -945,11 +956,11 @@ async function draft(){
 
   $("draftResult").textContent="Запрашиваю статистику матчапов...";
 
-  let out=[];
+  const out=[];
 
   for(let i=0;i<candidates.length;i+=4){
 
-    let batch=await Promise.all(
+    const batch=await Promise.all(
       candidates.slice(i,i+4).map(async h=>{
         try{
           return[h,await api(`${API}/heroes/${h.id}/matchups`)];
@@ -959,13 +970,13 @@ async function draft(){
       })
     );
 
-    for(let [h,rows] of batch){
+    for(const [h,rows] of batch){
 
-      let match=enemy
+      const match=enemy
         .map(id=>rows.find(x=>x.hero_id===id&&x.games_played>=20))
         .filter(Boolean);
 
-      let avg=match.length?
+      const avg=match.length?
         match.reduce((s,x)=>s+x.wins/x.games_played,0)/match.length:
         null;
 
@@ -979,7 +990,7 @@ async function draft(){
     "<h3>Лучшие доступные варианты</h3>"+
     out.slice(0,8).map((x,i)=>`
       <div class="result">
-        <img src="${img(x.h)}">
+        <img src="${img(x.h)}" alt="">
         <div>
           <b>${i+1}. ${safe(x.h.localized_name)}</b>
           <div class="muted">
@@ -1000,24 +1011,21 @@ async function draft(){
 
 function renderSupport(){
 
-  let h=byId[+$("supHero").value];
+  const h=byId[+$("supHero").value];
 
   if(!h){
     $("wardAdvice").textContent="Выбери героя.";
+    $("partners").textContent="Выбери саппорта.";
     return;
   }
 
-  let stage=$("stage").value;
-  let side=$("side").value;
+  const stage=$("stage").value;
+  const side=$("side").value;
 
-  let text={
-
+  const text={
     lane:"На линии обеспечь обзор подходов для защиты от ганга. Следи за рунами и проходами.",
-
     mid:"Ставь обзор на входах в территорию, где команда планирует фармить или драться.",
-
     late:"Контролируй подходы к Рошану и безопасные маршруты. Не заходи в тёмную территорию один ради варда."
-
   };
 
   $("wardAdvice").innerHTML=`
@@ -1025,12 +1033,12 @@ function renderSupport(){
     ${text[stage]}
   `;
 
-  let carry=heroes
+  const carry=heroes
     .filter(x=>x.id!==h.id&&positions(x).includes(1))
     .sort((a,b)=>{
 
-      let score=x=>
-        ((h.roles||[]).includes("Disabler")&&x.roles.includes("Carry")?2:0)+
+      const score=x=>
+        ((h.roles||[]).includes("Disabler")?2:0)+
         ((h.roles||[]).includes("Nuker")?1:0);
 
       return score(b)-score(a);
@@ -1042,10 +1050,85 @@ function renderSupport(){
     "<p class='note'>Примеры керри по совместимости ролей, не точный рейтинг синергии.</p>"+
     carry.map(x=>`
       <span class="pick">
-        <img src="${img(x)}">
+        <img src="${img(x)}" alt="">
         ${safe(x.localized_name)}
       </span>
     `).join("");
+}
+
+/* Рекомендации точек вардов.
+   Координаты примерные, их нужно сверять с актуальной картой. */
+
+const wardSpots={
+
+  Radiant:{
+    lane:[
+      {x:25,y:70,type:"observer",name:"Ориентир для обзора нижней линии"},
+      {x:38,y:56,type:"sentry",name:"Ориентир для проверки прохода"},
+      {x:48,y:47,type:"observer",name:"Ориентир для обзора реки"}
+    ],
+    mid:[
+      {x:36,y:60,type:"observer",name:"Ориентир для обзора своей территории"},
+      {x:52,y:47,type:"sentry",name:"Ориентир для проверки реки"},
+      {x:62,y:37,type:"observer",name:"Ориентир для обзора подхода"}
+    ],
+    late:[
+      {x:25,y:72,type:"observer",name:"Ориентир для защиты своей территории"},
+      {x:50,y:48,type:"observer",name:"Ориентир для контроля центрального прохода"},
+      {x:70,y:28,type:"sentry",name:"Ориентир для проверки опасной зоны"}
+    ]
+  },
+
+  Dire:{
+    lane:[
+      {x:75,y:30,type:"observer",name:"Ориентир для обзора верхней линии"},
+      {x:62,y:44,type:"sentry",name:"Ориентир для проверки прохода"},
+      {x:52,y:53,type:"observer",name:"Ориентир для обзора реки"}
+    ],
+    mid:[
+      {x:64,y:40,type:"observer",name:"Ориентир для обзора своей территории"},
+      {x:48,y:53,type:"sentry",name:"Ориентир для проверки реки"},
+      {x:38,y:63,type:"observer",name:"Ориентир для обзора подхода"}
+    ],
+    late:[
+      {x:75,y:28,type:"observer",name:"Ориентир для защиты своей территории"},
+      {x:50,y:52,type:"observer",name:"Ориентир для контроля центрального прохода"},
+      {x:30,y:72,type:"sentry",name:"Ориентир для проверки опасной зоны"}
+    ]
+  }
+};
+
+function renderWardMap(){
+
+  const side=$("side").value;
+  const stage=$("stage").value;
+  const spots=wardSpots[side]?.[stage]||[];
+
+  $("wardMarkers").innerHTML=spots.map((spot,i)=>`
+    <button
+      class="ward-marker ${spot.type}"
+      style="left:${spot.x}%;top:${spot.y}%"
+      data-ward="${i}"
+      title="${safe(spot.name)}">
+      ${spot.type==="observer"?"O":"S"}
+    </button>
+  `).join("");
+
+  $("wardInfo").textContent=
+    `${side} · ${stage==="lane"?"Лайнинг":stage==="mid"?"Мидгейм":"Лейт"} · Выбери отметку на карте.`;
+
+  $("wardMarkers").querySelectorAll("[data-ward]").forEach(button=>{
+
+    button.onclick=()=>{
+      const spot=spots[+button.dataset.ward];
+
+      $("wardInfo").innerHTML=`
+        <b>${spot.type==="observer"?"Observer Ward":"Sentry Ward"}</b><br>
+        ${safe(spot.name)}
+      `;
+    };
+
+  });
 }
 
 /* Переключение вкладок */
@@ -1069,24 +1152,17 @@ document.querySelectorAll(".tab").forEach(b=>{
     $("rank").parentElement.style.display=
       b.dataset.tab==="heroes"?"grid":"none";
   };
-
 });
 
 $("heroGrid").onclick=e=>{
-
-  let c=e.target.closest("[data-hero]");
-
+  const c=e.target.closest("[data-hero]");
   if(c)openHero(+c.dataset.hero);
-
 };
 
 $("close").onclick=()=>$("modal").classList.remove("open");
 
 $("modal").onclick=e=>{
-
-  if(e.target.id==="modal")
-    $("modal").classList.remove("open");
-
+  if(e.target.id==="modal")$("modal").classList.remove("open");
 };
 
 $("search").oninput=render;
@@ -1095,8 +1171,7 @@ $("sort").onchange=render;
 
 $("position").onclick=e=>{
 
-  let b=e.target.closest("[data-pos]");
-
+  const b=e.target.closest("[data-pos]");
   if(!b)return;
 
   document.querySelectorAll(".chip")
@@ -1104,9 +1179,7 @@ $("position").onclick=e=>{
 
   b.classList.add("active");
   pos=b.dataset.pos;
-
   render();
-
 };
 
 $("enemySearch").oninput=()=>
@@ -1117,11 +1190,11 @@ $("allySearch").oninput=()=>
 
 document.addEventListener("click",e=>{
 
-  let a=e.target.closest("[data-add]");
+  const a=e.target.closest("[data-add]");
 
   if(a){
 
-    let arr=a.dataset.type==="enemy"?enemy:ally;
+    const arr=a.dataset.type==="enemy"?enemy:ally;
 
     if(arr.length<5&&!arr.includes(+a.dataset.add)){
       arr.push(+a.dataset.add);
@@ -1130,37 +1203,56 @@ document.addEventListener("click",e=>{
     drawPicks();
   }
 
-  let r=e.target.closest("[data-remove]");
+  const r=e.target.closest("[data-remove]");
 
   if(r){
 
-    let arr=r.dataset.type==="enemy"?enemy:ally;
+    const arr=r.dataset.type==="enemy"?enemy:ally;
+    const index=arr.indexOf(+r.dataset.remove);
 
-    arr.splice(arr.indexOf(+r.dataset.remove),1);
+    if(index!==-1)arr.splice(index,1);
 
     drawPicks();
   }
-
 });
 
 $("analyze").onclick=draft;
 
 $("supHero").onchange=renderSupport;
-$("side").onchange=renderSupport;
-$("stage").onchange=renderSupport;
 
-/* Первоначальная загрузка данных */
+$("side").onchange=()=>{
+  renderSupport();
+  renderWardMap();
+};
 
-(async()=>{
+$("stage").onchange=()=>{
+  renderSupport();
+  renderWardMap();
+};
+
+/* Загрузка и автоматическое обновление данных */
+
+async function refreshData(){
+
+  if(updating)return;
+
+  updating=true;
+  $("badge").textContent="Обновление...";
 
   try{
 
-    let [h,it]=await Promise.all([
+    const [h,it]=await Promise.all([
       api(API+"/heroStats"),
       api(API+"/constants/items")
     ]);
 
+    if(!Array.isArray(h)){
+      throw Error("Некорректные данные героев");
+    }
+
     heroes=h;
+    byId={};
+    items={};
 
     heroes.forEach(x=>{
       byId[x.id]=x;
@@ -1168,39 +1260,69 @@ $("stage").onchange=renderSupport;
 
     Object.entries(it).forEach(([key,x])=>{
 
-      if(x?.id){
-        items[x.id]=x;
-      }
-
-      if(x?.name){
-        items[x.id??key]=x;
-      }
+      if(x?.id)items[x.id]=x;
+      if(x?.name)items[x.id??key]=x;
 
     });
 
-    $("supHero").innerHTML+=
+    const selected=$("supHero").value;
+
+    $("supHero").innerHTML=
+      '<option value="">Герой...</option>'+
       '<option disabled>— Герои —</option>'+
       heroes
-        .filter(x=>x.roles.includes("Support"))
+        .filter(x=>x.roles?.includes("Support"))
         .map(x=>`
           <option value="${x.id}">
             ${safe(x.localized_name)}
           </option>
         `).join("");
 
+    $("supHero").value=selected;
+
     render();
     drawPicks();
+    renderSupport();
+    renderWardMap();
+
+    lastUpdate=Date.now();
+
+    $("badge").textContent=
+      "Обновлено: "+new Date(lastUpdate).toLocaleTimeString("ru-RU");
+
+    $("heroStatus").textContent=
+      "Данные OpenDota успешно загружены.";
 
   }catch(e){
 
+    console.error("Ошибка обновления:",e);
+
+    $("badge").textContent="Ошибка обновления";
+
     $("heroStatus").textContent=
-      "Ошибка OpenDota API. Обнови страницу позже.";
+      "Не удалось загрузить данные. Проверь интернет или попробуй позже.";
 
-    console.error(e);
+  }finally{
 
+    updating=false;
   }
+}
 
-})();
+/* Первый запуск */
+refreshData();
+
+/* Повторная загрузка каждые 6 часов */
+setInterval(()=>{
+  refreshData();
+},6*60*60*1000);
+
+/* Проверка после возвращения на страницу */
+document.addEventListener("visibilitychange",()=>{
+
+  if(!document.hidden && Date.now()-lastUpdate>6*60*60*1000){
+    refreshData();
+  }
+});
 
 })();
 </script>
