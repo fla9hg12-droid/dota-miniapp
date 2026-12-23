@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dota Assistant</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --card: #151a23;
+      --card-2: #1c2330;
+      --text: #eef2f7;
+      --muted: #8f9bb0;
+      --accent: #e05a47;
+      --accent-2: #3b82f6;
+      --border: rgba(255,255,255,0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 32px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(12, 15, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px;
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .title-row h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(59,130,246,0.16);
+      color: #93c5fd;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 10px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px;
+    }
+    .hero-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .hero-card:active { transform: scale(0.97); }
+    .hero-card img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      display: block;
+      background: var(--card-2);
+    }
+    .hero-name {
+      padding: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    /* Модалка героя */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: flex-end;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--card);
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      border-top: 1px solid var(--border);
+      padding: 14px;
+    }
+    .sheet-top {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .sheet-top img {
+      width: 96px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .close-btn {
+      margin-left: auto;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .block {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .block-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+    }
+    .status {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <h1>Dota Assistant</h1>
+      <span class="badge" id="countBadge">Загрузка...</span>
+    </div>
+    <input id="search" type="search" placeholder="Поиск героя (Undying, Drow, Muerta...)" />
+    <div class="filters" id="filters">
+      <button class="chip active" data-filter="all">Все</button>
+      <button class="chip" data-filter="Carry">Керри (1)</button>
+      <button class="chip" data-filter="Support">Саппорт (4–5)</button>
+      <button class="chip" data-filter="Durable">Танк / Офлейн</button>
+      <button class="chip" data-filter="Nuker">Урон / Прокаст</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid" id="grid"></div>
+    <div class="status" id="status">Загружаю всех героев из OpenDota...</div>
+  </main>
+
+  <div class="modal" id="modal">
+    <div class="sheet">
+      <div class="sheet-top">
+        <img id="mImg" src="" alt="" />
+        <div>
+          <div id="mName" style="font-size:17px;font-weight:700;"></div>
+          <div id="mMeta" style="font-size:12px;color:var(--muted);"></div>
+        </div>
+        <button class="close-btn" id="closeBtn">Закрыть</button>
+      </div>
+      <div class="block">
+        <div class="block-title">Куда вставать и роли</div>
+        <div id="mLane" style="margin-bottom:6px;font-weight:600;"></div>
+        <div class="pill-row" id="mRoles"></div>
+      </div>
+      <div class="block">
+        <div class="block-title">Сборка по минутам (OpenDota)</div>
+        <div id="mItems">Загрузка...</div>
+      </div>
+      <div class="block">
+        <div class="block-title">Драфт и контрпики</div>
+        <div id="mCounters">Загрузка...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const CDN = "https://cdn.cloudflare.steamstatic.com";
+    let heroes = [];
+    let heroesById = {};
+    let itemsById = {};
+    let activeFilter = "all";
+
+    function laneHint(roles = []) {
+      if (roles.includes("Carry")) return "Лёгкая линия (1 поз.)";
+      if (roles.includes("Support")) return "Лёгкая / Сложная (4–5 саппорт)";
+      if (roles.includes("Durable") || roles.includes("Initiator")) return "Сложная линия (3 поз.)";
+      return "Мид (2 поз.) или гибкая роль";
+    }
+
+    function renderGrid() {
+      const q = document.getElementById("search").value.trim().toLowerCase();
+      const grid = document.getElementById("grid");
+      const filtered = heroes.filter(h => {
+        const matchName = h.localized_name.toLowerCase().includes(q);
+        const matchRole = activeFilter === "all" || (h.roles || []).includes(activeFilter);
+        return matchName && matchRole;
+      });
+
+      grid.innerHTML = filtered.map(h => `
+        <div class="hero-card" onclick="openHero(${h.id})">
+          <img src="${CDN}${h.img}" alt="${h.localized_name}" loading="lazy" />
+          <div class="hero-name">${h.localized_name}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("countBadge").textContent = `${filtered.length} героев`;
+      document.getElementById("status").style.display = filtered.length ? "none" : "block";
+      if (!filtered.length) document.getElementById("status").textContent = "Ничего не найдено";
+    }
+
+    async function openHero(id) {
+      const h = heroesById[id];
+      if (!h) return;
+
+      document.getElementById("mImg").src = CDN + h.img;
+      document.getElementById("mName").textContent = h.localized_name;
+      const attrMap = { str: "Сила", agi: "Ловкость", int: "Интеллект", all: "Универсал" };
+      document.getElementById("mMeta").textContent =
+        `${attrMap[h.primary_attr] || ""} • ${h.attack_type === "Ranged" ? "Дальний" : "Ближний"}`;
+      document.getElementById("mLane").textContent = laneHint(h.roles);
+      document.getElementById("mRoles").innerHTML =
+        (h.roles || []).map(r => `<span class="pill">${r}</span>`).join("");
+
+      document.getElementById("mItems").textContent = "Загрузка...";
+      document.getElementById("mCounters").textContent = "Загрузка...";
+      document.getElementById("modal").classList.add("open");
+
+      try {
+        const pop = await fetch(`https://api.opendota.com/api/heroes/${id}/itemPopularity`).then(r => r.json());
+        const fmt = (obj) => {
+          if (!obj) return "—";
+          return Object.entries(obj)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5)
+            .map(([k]) => itemsById[Number(k)] || k)
+            .join(", ");
+        };
+        document.getElementById("mItems").innerHTML = `
+          <div><b>0:00 (Старт):</b> ${fmt(pop.start_game_items)}</div>
+          <div><b>4–12 мин:</b> ${fmt(pop.early_game_items)}</div>
+          <div><b>15–25 мин:</b> ${fmt(pop.mid_game_items)}</div>
+          <div><b>25+ мин:</b> ${fmt(pop.late_game_items)}</div>
+        `;
+      } catch {
+        document.getElementById("mItems").textContent = "Не удалось загрузить сборку.";
+      }
+
+      try {
+        const matchups = await fetch(`https://api.opendota.com/api/heroes/${id}/matchups`).then(r => r.json());
+        const valid = matchups.filter(m => m.games_played >= 50).sort((a, b) => (a.wins / a.games_played) - (b.wins / b.games_played));
+        const worst = valid.slice(0, 3).map(m => heroesById[m.hero_id]?.localized_name).filter(Boolean).join(", ");
+        const best = valid.slice(-3).reverse().map(m => heroesById[m.hero_id]?.localized_name).filter(Boolean).join(", ");
+        document.getElementById("mCounters").innerHTML = `
+          <div><b>Тяжело против:</b> ${worst || "—"}</div>
+          <div><b>Хорош против:</b> ${best || "—"}</div>
+        `;
+      } catch {
+        document.getElementById("mCounters").textContent = "Не удалось загрузить контрпики.";
+      }
+    }
+
+    async function init() {
+      try {
+        const [hList, iConst] = await Promise.all([
+          fetch("https://api.opendota.com/api/heroStats").then(r => r.json()),
+          fetch("https://api.opendota.com/api/constants/items").then(r => r.json())
+        ]);
+        heroes = hList.sort((a, b) => a.localized_name.localeCompare(b.localized_name));
+        heroes.forEach(h => heroesById[h.id] = h);
+        Object.entries(iConst).forEach(([k, v]) => {
+          if (v && typeof v.id === "number") itemsById[v.id] = v.dname || k;
+        });
+        renderGrid();
+      } catch {
+        document.getElementById("status").textContent = "Ошибка загрузки OpenDota API. Проверь интернет.";
+      }
+    }
+
+    document.getElementById("search").addEventListener("input", renderGrid);
+    document.getElementById("filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      activeFilter = btn.dataset.filter;
+      renderGrid();
+    });
+    document.getElementById("closeBtn").addEventListener("click", () => {
+      document.getElementById("modal").classList.remove("open");
+    });
+    document.getElementById("modal").addEventListener("click", (e) => {
+      if (e.target.id === "modal") e.target.classList.remove("open");
+    });
+
+    init();
+  </script>
+</body>
+</html>
