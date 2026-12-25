@@ -3,651 +3,367 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080b13">
-<title>Dota Assistant+</title>
+<meta name="theme-color" content="#090d18">
+<title>Dota Assistant+ 2.0</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
-:root {
-  --bg:#080b13;
-  --panel:#111827;
-  --panel2:#172235;
-  --panel3:#202e45;
-  --text:#f4f6fb;
-  --muted:#9ba9bd;
-  --red:#e85b48;
-  --gold:#e9b86c;
-  --green:#57d69a;
-  --line:rgba(211,225,247,.12);
-  --shadow:0 18px 55px rgba(0,0,0,.38);
+:root{
+ --bg:#090d18;
+ --panel:#111a2b;
+ --panel2:#17243a;
+ --panel3:#202f49;
+ --text:#f4f6fc;
+ --muted:#9baac0;
+ --red:#e95c4d;
+ --gold:#f0bd70;
+ --green:#65dba0;
+ --blue:#65baff;
+ --line:rgba(220,230,255,.1);
+ --shadow:0 18px 50px #0007;
 }
-
-* {box-sizing:border-box}
-
-body {
-  margin:0;
-  min-height:100vh;
-  padding-bottom:40px;
-  color:var(--text);
-  font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  background:
-    radial-gradient(ellipse at 12% -5%,rgba(232,91,72,.22),transparent 34rem),
-    radial-gradient(ellipse at 100% 20%,rgba(58,105,159,.20),transparent 32rem),
-    linear-gradient(145deg,#0b1220,#080b13 58%,#101827);
+*{box-sizing:border-box}
+body{
+ margin:0;color:var(--text);
+ font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ background:
+ radial-gradient(ellipse at 10% 0%,#8d332b35,transparent 35rem),
+ radial-gradient(ellipse at 100% 20%,#265d9b30,transparent 35rem),
+ linear-gradient(145deg,#0b1220,#080c16 65%,#111b2b);
+ min-height:100vh;padding-bottom:50px
 }
-
-header {
-  position:sticky;
-  top:0;
-  z-index:5;
-  padding:15px max(14px,calc((100vw - 1120px)/2));
-  background:rgba(8,12,21,.90);
-  border-bottom:1px solid var(--line);
-  backdrop-filter:blur(18px);
-  box-shadow:0 10px 35px rgba(0,0,0,.24);
+button,input,select{font:inherit}
+header{
+ position:sticky;top:0;z-index:10;
+ background:#080d18ed;backdrop-filter:blur(18px);
+ border-bottom:1px solid var(--line);
+ padding:14px max(14px,calc((100vw - 1150px)/2));
 }
-
-h1 {
-  font-size:clamp(20px,3vw,27px);
-  letter-spacing:-.7px;
-  margin:0 0 12px;
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+ width:42px;height:42px;border-radius:13px;
+ display:grid;place-items:center;
+ background:linear-gradient(135deg,#f07859,#a72e38);
+ font-size:22px;box-shadow:0 7px 25px #e95c4d40
 }
-
-h1:before {content:"⚔ ";color:var(--red)}
-h2 {font-size:20px;margin:18px 0 12px}
-
-h3 {
-  font-size:12px;
-  letter-spacing:1px;
-  text-transform:uppercase;
-  color:var(--gold);
+h1{font-size:21px;margin:0;letter-spacing:-.6px}
+.subtitle{font-size:11px;color:var(--muted)}
+#badge{
+ margin-left:auto;font-size:10px;color:var(--green);
+ background:#65dba015;border:1px solid #65dba033;
+ padding:5px 9px;border-radius:20px
 }
-
-input,select {
-  width:100%;
-  min-height:43px;
-  padding:10px 13px;
-  border:1px solid var(--line);
-  border-radius:12px;
-  background:#111b2b;
-  color:var(--text);
-  margin-top:8px;
-  font:inherit;
-  outline:none;
-  transition:.2s;
+input,select{
+ width:100%;min-height:43px;padding:10px 12px;
+ background:#101a2b;color:var(--text);
+ border:1px solid var(--line);border-radius:11px;
+ margin-top:7px;outline:none
 }
-
-input:focus,select:focus {
-  border-color:var(--red);
-  box-shadow:0 0 0 3px rgba(232,91,72,.13);
+input:focus,select:focus{border-color:var(--red)}
+input::placeholder{color:#718198}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.tabs{display:flex;gap:7px;overflow:auto;margin-top:12px;padding-bottom:2px}
+.tab,.chip,.btn{
+ cursor:pointer;border:1px solid var(--line);
+ background:#17243a;color:var(--muted);
+ padding:10px 13px;border-radius:11px;white-space:nowrap;
+ transition:.2s
 }
-
-input::placeholder {color:#718198}
-
-.row {
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:9px;
+.tab.active,.chip.active,.btn{
+ background:linear-gradient(135deg,#f07859,#c9423e);
+ color:white;border-color:transparent;font-weight:700
 }
-
-.tabs,.chips,.picks {
-  display:flex;
-  gap:7px;
-  overflow:auto;
-  margin-top:11px;
-  scrollbar-width:thin;
+.tab:hover,.btn:hover,.chip:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.chips{display:flex;gap:7px;overflow:auto;margin-top:10px}
+main{max-width:1150px;margin:auto;padding:17px 14px}
+.panel{display:none;animation:fade .25s ease}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+h2{font-size:21px;margin:12px 0}
+h3{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold)}
+.muted,.note{color:var(--muted);font-size:12px}
+.note{line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:14px 0}
+.hero{
+ overflow:hidden;border:1px solid var(--line);border-radius:15px;
+ background:linear-gradient(145deg,#1b2a42,#101827);
+ cursor:pointer;transition:.2s
 }
-
-.tab,.chip,.btn {
-  border:1px solid var(--line);
-  background:#152238;
-  color:var(--muted);
-  padding:10px 14px;
-  border-radius:11px;
-  white-space:nowrap;
-  font:inherit;
-  cursor:pointer;
-  transition:.2s;
+.hero:hover{transform:translateY(-3px);border-color:#e95c4d99}
+.hero img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#101827}
+.hero-body{padding:9px}
+.hero b{display:block;font-size:13px}
+.hero small{color:var(--green)}
+.block{
+ background:linear-gradient(145deg,#17243a,#101827);
+ border:1px solid var(--line);border-radius:16px;
+ padding:15px;margin:13px 0;box-shadow:0 8px 25px #0002
 }
-
-.tab:hover,.chip:hover,.btn:hover {
-  transform:translateY(-2px);
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.btn{display:inline-block;text-align:center;margin-top:9px}
+.btn.secondary{background:#263650;color:var(--text);box-shadow:none}
+.btn.danger{background:#6c2930}
+.result{
+ display:flex;align-items:center;gap:11px;
+ padding:10px;background:#17243a;border:1px solid var(--line);
+ border-radius:12px;margin:8px 0
 }
-
-.tab.active,.chip.active,.btn {
-  background:linear-gradient(135deg,#f07859,#c9423e);
-  border-color:transparent;
-  color:white;
-  font-weight:700;
-  box-shadow:0 7px 22px rgba(201,66,62,.24);
+.result img{width:76px;height:43px;object-fit:cover;border-radius:7px}
+.result .info{flex:1;min-width:0}
+.good{color:var(--green)}
+.gold{color:var(--gold)}
+.tag{
+ display:inline-block;padding:3px 8px;border-radius:20px;
+ background:#ffffff0d;border:1px solid var(--line);
+ font-size:10px;color:var(--muted);margin:2px
 }
-
-.panel {
-  display:none;
-  max-width:1120px;
-  margin:auto;
-  padding:20px 15px;
+.pick{
+ display:inline-flex;align-items:center;gap:6px;
+ background:#202f49;border:1px solid var(--line);
+ border-radius:9px;padding:5px 7px;margin:4px;font-size:11px
 }
-
-.panel.active {
-  display:block;
-  animation:fade .3s ease;
+.pick img{width:39px;height:23px;object-fit:cover}
+.pick button{border:0;background:none;color:#ff9386;font-size:17px}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.item{
+ background:#0c1422;border:1px solid var(--line);
+ border-radius:10px;padding:8px;text-align:center;
+ font-size:11px;color:var(--muted);overflow-wrap:anywhere
 }
-
-@keyframes fade {
-  from {opacity:0;transform:translateY(7px)}
-  to {opacity:1;transform:translateY(0)}
+.item img{width:100%;height:55px;object-fit:contain}
+.item span{display:block}
+.phase{margin:15px 0 8px;color:var(--gold);font-weight:bold;font-size:12px}
+.modal{
+ display:none;position:fixed;inset:0;z-index:30;
+ background:#02050bdc;backdrop-filter:blur(8px);
+ align-items:end
 }
-
-.grid {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
-  margin:15px 0 22px;
+.modal.open{display:flex}
+.sheet{
+ width:100%;max-height:94vh;overflow:auto;
+ background:linear-gradient(155deg,#1a2940,#0d1523);
+ border:1px solid var(--line);border-radius:22px 22px 0 0;
+ padding:16px;box-shadow:var(--shadow)
 }
-
-.hero {
-  background:linear-gradient(145deg,#1a273c,#0e1624);
-  border:1px solid var(--line);
-  border-radius:15px;
-  overflow:hidden;
-  cursor:pointer;
-  box-shadow:0 8px 24px rgba(0,0,0,.2);
-  transition:.25s;
+.sheet-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.sheet-top img{width:105px;aspect-ratio:16/9;object-fit:cover;border-radius:9px}
+.sheet-top b{font-size:18px}
+.close{margin-left:auto;background:#263650;color:white;border:0;border-radius:9px;padding:10px}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{
+ padding:12px;background:#0d1728;border:1px solid var(--line);
+ border-radius:11px
 }
-
-.hero:hover {
-  transform:translateY(-4px);
-  border-color:var(--red);
-  box-shadow:var(--shadow);
+.stat b{font-size:18px;color:var(--gold);display:block}
+.empty{padding:20px;text-align:center;color:var(--muted)}
+.wardmap{
+ position:relative;max-width:600px;margin:12px auto;
+ aspect-ratio:1/1;border-radius:15px;overflow:hidden;
+ border:1px solid #ffffff25;
+ background:
+ radial-gradient(ellipse at 25% 75%,#397a4c 0 9%,transparent 35%),
+ radial-gradient(ellipse at 75% 25%,#397a4c 0 9%,transparent 35%),
+ linear-gradient(135deg,#294b3a,#172f2b 45%,#344b38);
 }
-
-.hero img {
-  display:block;
-  width:100%;
-  aspect-ratio:16/9;
-  object-fit:cover;
-  background:#0b1422;
+.wardmap:before{
+ content:"";position:absolute;inset:0;
+ background:
+ linear-gradient(135deg,transparent 47%,#a7a78a55 48%,#a7a78a55 50%,transparent 51%),
+ linear-gradient(45deg,transparent 47%,#a7a78a55 48%,#a7a78a55 50%,transparent 51%);
 }
-
-.hero b,.hero small {
-  display:block;
-  padding:5px 9px;
+.river{
+ position:absolute;left:45%;top:-10%;width:13%;height:120%;
+ transform:rotate(43deg);
+ background:linear-gradient(90deg,#3988a9,#245a80);
+ border:2px solid #79b8c5;
+ opacity:.8;border-radius:50%
 }
-
-.hero small {color:var(--green)}
-
-.note,.muted {
-  color:var(--muted);
-  font-size:12px;
-  line-height:1.55;
+.ward-label{position:absolute;color:#ffffff99;font-size:10px;font-weight:bold}
+.marker{
+ position:absolute;transform:translate(-50%,-50%);
+ width:29px;height:29px;border:2px solid white;
+ border-radius:50%;display:grid;place-items:center;
+ color:#07111d;font-weight:bold;cursor:pointer;z-index:2;
+ box-shadow:0 2px 10px #0009
 }
-
-.block {
-  background:linear-gradient(145deg,#172336,#0e1624);
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:16px;
-  margin:13px 0;
-  box-shadow:0 10px 28px rgba(0,0,0,.2);
+.marker.obs{background:#68d6ff}
+.marker.sen{background:#ffd36b}
+.legend{display:flex;gap:12px;color:var(--muted);font-size:11px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+textarea{
+ width:100%;min-height:90px;background:#101a2b;color:white;
+ border:1px solid var(--line);border-radius:11px;padding:10px
 }
-
-.block label {
-  display:block;
-  margin-top:12px;
-}
-
-.pick {
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  background:var(--panel2);
-  border:1px solid var(--line);
-  padding:7px;
-  border-radius:9px;
-  margin:4px;
-  color:var(--text);
-  font-size:11px;
-}
-
-.pick img {
-  width:42px;
-  height:24px;
-  object-fit:cover;
-}
-
-.pick button {
-  background:none;
-  color:#ff9b8c;
-  border:0;
-  cursor:pointer;
-  font-size:16px;
-}
-
-.result {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:12px;
-  background:linear-gradient(120deg,#17263b,#111b2b);
-  border:1px solid var(--line);
-  border-radius:12px;
-  margin:9px 0;
-}
-
-.result img {
-  width:82px;
-  height:46px;
-  object-fit:cover;
-  border-radius:8px;
-}
-
-.result div {flex:1;min-width:0}
-.good {color:var(--green);font-weight:bold}
-
-.modal {
-  display:none;
-  position:fixed;
-  inset:0;
-  background:rgba(1,4,10,.85);
-  z-index:20;
-  align-items:end;
-  backdrop-filter:blur(9px);
-}
-
-.modal.open {display:flex}
-
-.sheet {
-  background:linear-gradient(160deg,#172337,#0d1523);
-  border:1px solid var(--line);
-  width:100%;
-  max-height:93vh;
-  overflow:auto;
-  padding:17px;
-  border-radius:22px 22px 0 0;
-  box-shadow:var(--shadow);
-}
-
-.sheettop {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding-bottom:13px;
-  border-bottom:1px solid var(--line);
-}
-
-.sheettop img {
-  width:115px;
-  aspect-ratio:16/9;
-  object-fit:cover;
-  border-radius:10px;
-}
-
-.sheettop b {font-size:18px}
-
-.close {
-  margin-left:auto;
-  background:var(--panel3);
-  color:white;
-  border:1px solid var(--line);
-  padding:10px;
-  border-radius:10px;
-  cursor:pointer;
-}
-
-.items {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:10px;
-}
-
-.item {
-  text-align:center;
-  font-size:11px;
-  color:var(--muted);
-  overflow-wrap:anywhere;
-  background:rgba(7,13,23,.6);
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:8px;
-  min-width:0;
-}
-
-.item img {
-  width:100%;
-  height:65px;
-  object-fit:contain;
-  margin-bottom:5px;
-}
-
-.item span {display:block}
-
-.phase {
-  font-weight:bold;
-  margin:16px 0 9px;
-  color:var(--gold);
-  font-size:12px;
-}
-
-.tag {color:var(--green)}
-
-#badge {
-  display:inline-block;
-  padding:4px 9px;
-  background:rgba(255,255,255,.08);
-  border-radius:20px;
-}
-
-.ward-map {
-  position:relative;
-  width:100%;
-  max-width:650px;
-  margin:16px auto;
-  overflow:hidden;
-  border-radius:14px;
-  border:1px solid var(--line);
-  background:#101827;
-  box-shadow:var(--shadow);
-}
-
-.ward-map img {
-  display:block;
-  width:100%;
-  aspect-ratio:1/1;
-  object-fit:cover;
-}
-
-.ward-markers {
-  position:absolute;
-  inset:0;
-}
-
-.ward-marker {
-  position:absolute;
-  transform:translate(-50%,-50%);
-  width:29px;
-  height:29px;
-  border-radius:50%;
-  border:2px solid white;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  color:#07111d;
-  font-size:11px;
-  font-weight:900;
-  cursor:pointer;
-  box-shadow:0 2px 12px #000b;
-  z-index:2;
-}
-
-.ward-marker.observer {background:#6dd5ff}
-.ward-marker.sentry {background:#ffd36a}
-
-.ward-marker:hover {
-  transform:translate(-50%,-50%) scale(1.2);
-}
-
-.ward-legend {
-  display:flex;
-  flex-wrap:wrap;
-  gap:12px;
-  margin:10px 0;
-  color:var(--muted);
-  font-size:12px;
-}
-
-.ward-legend span {
-  display:flex;
-  align-items:center;
-  gap:6px;
-}
-
-.ward-dot {
-  width:12px;
-  height:12px;
-  border-radius:50%;
-  display:inline-block;
-}
-
-.ward-info {
-  background:#111b2b;
-  padding:12px;
-  border-radius:11px;
-  margin-top:10px;
-  color:var(--muted);
-  min-height:45px;
-}
-
-@media(min-width:520px) {
-  .grid {grid-template-columns:repeat(3,1fr)}
-}
-
-@media(min-width:760px) {
-  .grid {grid-template-columns:repeat(5,1fr)}
-  .modal {
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-  }
-  .sheet {
-    max-width:780px;
-    border-radius:20px;
-  }
-  .items {grid-template-columns:repeat(5,1fr)}
-}
-
-@media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after {
-    animation-duration:.01ms!important;
-    transition-duration:.01ms!important;
-  }
+@media(min-width:520px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:800px){
+ .grid{grid-template-columns:repeat(5,1fr)}
+ .modal{align-items:center;justify-content:center;padding:20px}
+ .sheet{max-width:820px;border-radius:20px}
+ .items{grid-template-columns:repeat(5,1fr)}
 }
 </style>
 </head>
-
 <body>
 
 <header>
-<h1>Dota Assistant <span id="badge" class="muted">Загрузка...</span></h1>
-
-<input id="search" placeholder="Поиск героя...">
-
-<div class="row">
-<select id="rank">
-<option value="all">Все рейтинги</option>
-<option value="1">Herald</option>
-<option value="2">Guardian</option>
-<option value="3">Crusader</option>
-<option value="4">Archon</option>
-<option value="5">Legend</option>
-<option value="6">Ancient</option>
-<option value="7">Divine</option>
-<option value="8">Immortal</option>
-</select>
-
-<select id="sort">
-<option value="name">По имени</option>
-<option value="wr">По винрейту</option>
-</select>
-</div>
-
-<div class="tabs">
-<button class="tab active" data-tab="heroes">Герои</button>
-<button class="tab" data-tab="draft">Драфт</button>
-<button class="tab" data-tab="support">Саппорт</button>
-</div>
-
-<div id="position" class="chips">
-<button class="chip active" data-pos="all">Все</button>
-<button class="chip" data-pos="1">1</button>
-<button class="chip" data-pos="2">2</button>
-<button class="chip" data-pos="3">3</button>
-<button class="chip" data-pos="4">4</button>
-<button class="chip" data-pos="5">5</button>
-</div>
+ <div class="brand">
+  <div class="logo">⚔</div>
+  <div><h1>Dota Assistant+</h1><div class="subtitle">Твой помощник в мире Dota 2 · 2.0</div></div>
+  <span id="badge">Подключение...</span>
+ </div>
+ <input id="search" placeholder="🔎 Найти героя...">
+ <div class="controls">
+  <select id="rank">
+   <option value="all">Все рейтинги</option>
+   <option value="1">Herald</option><option value="2">Guardian</option>
+   <option value="3">Crusader</option><option value="4">Archon</option>
+   <option value="5">Legend</option><option value="6">Ancient</option>
+   <option value="7">Divine</option><option value="8">Immortal</option>
+  </select>
+  <select id="sort"><option value="name">По имени</option><option value="wr">По винрейту</option></select>
+ </div>
+ <div class="tabs">
+  <button class="tab active" data-tab="heroes">⚔ Герои</button>
+  <button class="tab" data-tab="favorites">❤️ Мои герои</button>
+  <button class="tab" data-tab="draft">🎯 Драфт</button>
+  <button class="tab" data-tab="learn">🎓 Обучение</button>
+  <button class="tab" data-tab="support">🛡 Саппорт</button>
+  <button class="tab" data-tab="notes">📒 Заметки</button>
+ </div>
+ <div class="chips" id="position">
+  <button class="chip active" data-pos="all">Все позиции</button>
+  <button class="chip" data-pos="1">Carry</button>
+  <button class="chip" data-pos="2">Mid</button>
+  <button class="chip" data-pos="3">Offlane</button>
+  <button class="chip" data-pos="4">Support 4</button>
+  <button class="chip" data-pos="5">Support 5</button>
+ </div>
 </header>
 
+<main>
 <section class="panel active" id="heroes">
-<h2>Герои</h2>
-<div class="grid" id="heroGrid"></div>
-<div id="heroStatus" class="note">Загружаю OpenDota...</div>
-<h2>Тир-лист</h2>
-<div id="tiers"></div>
-<p class="note">
-Позиции приблизительные и выведены по ролям героя.
-Винрейт не является гарантией силы героя.
-</p>
+ <h2>Герои</h2>
+ <p class="note">Выбирай героя, изучай статистику, предметы и матчапы.</p>
+ <div class="grid" id="heroGrid"></div>
+ <div id="heroStatus" class="note">Загружаю OpenDota...</div>
+ <div class="block"><h3>🏆 Тир-лист по винрейту</h3><div id="tiers"></div></div>
+</section>
+
+<section class="panel" id="favorites">
+ <h2>❤️ Моя библиотека героев</h2>
+ <div class="block">
+  <h3>Добавь любимого героя</h3>
+  <input id="favSearch" placeholder="Найти героя...">
+  <div id="favPool"></div>
+ </div>
+ <div class="block">
+  <h3>Твои любимые герои</h3>
+  <div id="favList"></div>
+ </div>
+ <div class="block">
+  <h3>✨ Кого попробовать?</h3>
+  <p class="note">Подберём героев с похожими ролями, атрибутами и стилем игры.</p>
+  <button class="btn" id="similarBtn">Подобрать похожих героев</button>
+  <div id="similarResults"></div>
+ </div>
 </section>
 
 <section class="panel" id="draft">
-<h2>Помощник драфта</h2>
+ <h2>🎯 Помощник драфта</h2>
+ <div class="block">
+  <label>Твоя позиция</label>
+  <select id="draftPos">
+   <option value="1">1 — Carry</option><option value="2">2 — Mid</option>
+   <option value="3">3 — Offlane</option><option value="4">4 — Support</option>
+   <option value="5">5 — Hard Support</option>
+  </select>
+  <label>Герои соперника</label>
+  <input id="enemySearch" placeholder="Найти героя">
+  <div id="enemyPool"></div><div id="enemies"></div>
+  <label>Твои союзники</label>
+  <input id="allySearch" placeholder="Найти союзника">
+  <div id="allyPool"></div><div id="allies"></div>
+  <button class="btn" id="analyze" style="width:100%">Анализировать драфт</button>
+ </div>
+ <div id="draftResult" class="note">Выбери героев соперника.</div>
+</section>
 
-<div class="block">
-<label class="muted">Твоя позиция</label>
-<select id="draftPos">
-<option value="1">1 — Carry</option>
-<option value="2">2 — Mid</option>
-<option value="3">3 — Offlane</option>
-<option value="4">4 — Soft Support</option>
-<option value="5">5 — Hard Support</option>
-</select>
-
-<label class="muted">Пики соперника (до 5)</label>
-<input id="enemySearch" placeholder="Найти героя соперника">
-<div id="enemyPool"></div>
-<div id="enemies"></div>
-
-<label class="muted">Твои союзники (необязательно)</label>
-<input id="allySearch" placeholder="Найти союзника">
-<div id="allyPool"></div>
-<div id="allies"></div>
-
-<button class="btn" id="analyze" style="width:100%;margin-top:10px">
-Подобрать контрпики
-</button>
-
-<p class="note">
-Подбор сравнивает результаты матчапов выбранного героя
-против отмеченных врагов через OpenDota.
-Позиция и синергия оцениваются приблизительно.
-</p>
-</div>
-
-<div id="draftResult" class="note">
-Выбери героев соперника.
-</div>
+<section class="panel" id="learn">
+ <h2>🎓 Академия героев</h2>
+ <div class="block">
+  <h3>Выбери героя для обучения</h3>
+  <input id="learnSearch" placeholder="Найти героя...">
+  <div id="learnPool"></div>
+ </div>
+ <div id="learnResult"></div>
 </section>
 
 <section class="panel" id="support">
-<h2>Саппорт-помощник</h2>
-
-<div class="block">
-<label class="muted">Выбери саппорта</label>
-<select id="supHero">
-<option value="">Герой...</option>
-</select>
-
-<label class="muted">Сторона</label>
-<select id="side">
-<option>Radiant</option>
-<option>Dire</option>
-</select>
-
-<label class="muted">Стадия игры</label>
-<select id="stage">
-<option value="lane">Лайнинг · 0–10 мин</option>
-<option value="mid">Мидгейм · 10–25 мин</option>
-<option value="late">Лейт · 25+ мин</option>
-</select>
-
-<div id="wardAdvice" class="note">
-Выбери героя и стадию.
-</div>
-
-<h3>Карта вардов Dota 2</h3>
-
-<div class="ward-legend">
-<span>
-<i class="ward-dot" style="background:#6dd5ff"></i>
-Observer
-</span>
-<span>
-<i class="ward-dot" style="background:#ffd36a"></i>
-Sentry
-</span>
-</div>
-
-<div class="ward-map" id="wardMap">
-<img
-  src="https://liquipedia.net/commons/Special:FilePath/Game_map_7.42.jpg"
-  alt="Карта Dota 2"
-  onerror="this.alt='Не удалось загрузить карту. Проверь подключение к интернету.'">
-<div class="ward-markers" id="wardMarkers"></div>
-</div>
-
-<div class="ward-info" id="wardInfo">
-Нажми на отметку, чтобы посмотреть рекомендацию.
-</div>
-
-<p class="note">
-Точки вардов ориентировочные, а не точные игровые координаты.
-Учитывай обзор, деревья, высоты и расположение противников.
-</p>
-</div>
-
-<div class="block">
-<h3>С кем лучше стоять на линии</h3>
-<div id="partners" class="note">Выбери саппорта.</div>
-</div>
-
-<div class="block">
-<h3>Советы</h3>
-<p class="note">
-• Обновляй обзор перед Рошаном и важными объектами.<br>
-• Не ставь Observer и Sentry в одну очевидную точку без причины.<br>
-• Старайся ставить варды из безопасной позиции.<br>
-• Саппорт с контролем помогает керри реализовать урон;
-сейв и лечение помогают пережить давление.
-</p>
-</div>
+ <h2>🛡 Саппорт-помощник</h2>
+ <div class="block">
+  <label>Выбери саппорта</label><select id="supHero"><option value="">Герой...</option></select>
+  <label>Сторона</label>
+  <select id="side"><option>Radiant</option><option>Dire</option></select>
+  <label>Стадия игры</label>
+  <select id="stage">
+   <option value="lane">Лайнинг · 0–10 минут</option>
+   <option value="mid">Мидгейм · 10–25 минут</option>
+   <option value="late">Лейт · 25+ минут</option>
+  </select>
+  <div id="wardAdvice" class="note"></div>
+  <h3>Схема карты вардов</h3>
+  <div class="legend">
+   <span><i class="dot" style="background:#68d6ff"></i>Observer</span>
+   <span><i class="dot" style="background:#ffd36b"></i>Sentry</span>
+  </div>
+  <div class="wardmap" id="wardMap">
+   <div class="river"></div>
+   <span class="ward-label" style="left:8%;top:8%">ВЕРХ</span>
+   <span class="ward-label" style="right:8%;bottom:8%">НИЗ</span>
+   <span class="ward-label" style="left:8%;bottom:8%">RADIANT</span>
+   <span class="ward-label" style="right:8%;top:8%">DIRE</span>
+   <div id="wardMarkers"></div>
+  </div>
+  <div id="wardInfo" class="note">Нажми на отметку.</div>
+  <p class="note">Это условная схема карты, а не точная игровая мини-карта. Используй её как подсказку по зонам обзора.</p>
+ </div>
+ <div class="block"><h3>💡 Советы саппорту</h3><div id="supportTips"></div></div>
+ <div class="block"><h3>🤝 Подходящие керри</h3><div id="partners"></div></div>
 </section>
 
+<section class="panel" id="notes">
+ <h2>📒 Мои заметки</h2>
+ <div class="block">
+  <h3>Запиши план тренировки</h3>
+  <textarea id="noteText" placeholder="Например: потренировать ластхит, изучить тайминги предметов..."></textarea>
+  <button class="btn" id="saveNote">Сохранить заметку</button>
+  <div id="savedNotes"></div>
+ </div>
+ <div class="block">
+  <h3>🔥 Мои цели</h3>
+  <p class="note">Записывай, чему хочешь научиться. Прогресс зависит от практики, а не только от выбора героя.</p>
+  <input id="goalInput" placeholder="Новая цель...">
+  <button class="btn" id="addGoal">Добавить цель</button>
+  <div id="goals"></div>
+ </div>
+</section>
+</main>
+
 <div class="modal" id="modal">
-<div class="sheet">
-<div class="sheettop">
-<img id="mImg">
-<div>
-<b id="mName"></b>
-<div id="mMeta" class="muted"></div>
-</div>
-<button class="close" id="close">Закрыть</button>
-</div>
-
-<div class="block">
-<h3>Роли и позиции</h3>
-<div id="mRoles"></div>
-</div>
-
-<div class="block">
-<h3>Статистика</h3>
-<div id="mStats"></div>
-</div>
-
-<div class="block">
-<h3>Предметы и примерные тайминги</h3>
-<div id="mItems">Загрузка...</div>
-</div>
-
-<div class="block">
-<h3>Ситуативные предметы</h3>
-<div id="mSituational"></div>
-</div>
-
-<div class="block">
-<h3>Матчапы</h3>
-<div id="mMatchups"></div>
-</div>
-</div>
+ <div class="sheet">
+  <div class="sheet-top">
+   <img id="mImg" alt="">
+   <div><b id="mName"></b><div id="mMeta" class="muted"></div></div>
+   <button class="close" id="close">✕</button>
+  </div>
+  <div class="block"><h3>Статистика</h3><div id="mStats"></div></div>
+  <div class="block"><h3>Роли</h3><div id="mRoles"></div></div>
+  <div class="block"><h3>Предметы по статистике</h3><div id="mItems">Загрузка...</div></div>
+  <div class="block"><h3>Ситуативные предметы</h3><div id="mSituational"></div></div>
+  <div class="block"><h3>Матчапы</h3><div id="mMatchups"></div></div>
+  <div class="block"><h3>Мой совет</h3><div id="mAdvice"></div></div>
+  <button class="btn" id="modalFavorite" style="width:100%">❤️ Добавить в любимые</button>
+ </div>
 </div>
 
 <script>
@@ -657,675 +373,421 @@ Sentry
 const API="https://api.opendota.com/api";
 const CDN="https://cdn.cloudflare.steamstatic.com";
 const $=id=>document.getElementById(id);
-
-if(window.Telegram?.WebApp){
-  Telegram.WebApp.ready();
-  Telegram.WebApp.expand();
-}
-
-let heroes=[];
-let byId={};
-let items={};
-let enemy=[];
-let ally=[];
-let pos="all";
-let token=0;
-let lastUpdate=0;
-let updating=false;
-
 const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
+const image=h=>CDN+(h?.img||"");
 
-const img=h=>CDN+(h?.img||"");
+let heroes=[],byId={},items={},enemy=[],ally=[],pos="all";
+let currentHero=null,modalToken=0,updating=false,lastUpdate=0;
+
+function read(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
+}
+function write(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value))}catch(e){console.warn(e)}
+}
+let favorites=read("dota_favorites",[]);
+let notes=read("dota_notes",[]);
+let goals=read("dota_goals",[]);
 
 async function api(url){
-  const r=await fetch(url);
-  if(!r.ok)throw Error("HTTP "+r.status);
-  return r.json();
+ const r=await fetch(url);
+ if(!r.ok)throw Error("HTTP "+r.status);
+ return r.json();
 }
 
 function positions(h){
-  const r=h.roles||[];
-  const p=[];
-
-  if(r.includes("Carry"))p.push(1,2);
-  if(r.includes("Durable")||r.includes("Initiator"))p.push(3);
-  if(r.includes("Support")||r.includes("Disabler")||r.includes("Nuker"))p.push(4);
-  if(r.includes("Support"))p.push(5);
-
-  return [...new Set(p)];
+ const r=h.roles||[],p=[];
+ if(r.includes("Carry"))p.push(1,2);
+ if(r.includes("Escape")||r.includes("Pusher"))p.push(1,2);
+ if(r.includes("Initiator")||r.includes("Durable"))p.push(3);
+ if(r.includes("Disabler")||r.includes("Nuker"))p.push(2,3,4);
+ if(r.includes("Support"))p.push(4,5);
+ return [...new Set(p)];
 }
-
-function stats(h){
-  const n=+$("rank").value;
-
-  if(n)return{
-    p:+(h[n+"_pick"]||0),
-    w:+(h[n+"_win"]||0)
-  };
-
-  let p=0,w=0;
-
-  for(let i=1;i<=8;i++){
-    p+=+(h[i+"_pick"]||0);
-    w+=+(h[i+"_win"]||0);
-  }
-
-  return {p,w};
+function stat(h){
+ const n=$("rank").value;
+ if(n!=="all")return{
+  picks:+(h[n+"_pick"]||0),wins:+(h[n+"_win"]||0)
+ };
+ let picks=0,wins=0;
+ for(let i=1;i<=8;i++){
+  picks+=+(h[i+"_pick"]||0);wins+=+(h[i+"_win"]||0);
+ }
+ return{picks,wins};
 }
-
 function wr(h){
-  const s=stats(h);
-  return s.p?s.w/s.p*100:0;
+ const s=stat(h);return s.picks?s.wins/s.picks*100:0;
 }
-
-function render(){
-
-  const q=$("search").value.toLowerCase();
-  const sort=$("sort").value;
-
-  const list=heroes.filter(h=>
-    (h.localized_name||"").toLowerCase().includes(q)&&
-    (pos==="all"||positions(h).includes(+pos))
-  );
-
-  list.sort((a,b)=>
-    sort==="wr"?wr(b)-wr(a):
-    (a.localized_name||"").localeCompare(b.localized_name||"")
-  );
-
-  $("heroGrid").innerHTML=list.map(h=>`
-    <div class="hero" data-hero="${h.id}">
-      <img src="${img(h)}" loading="lazy" alt="">
-      <b>${safe(h.localized_name)}</b>
-      <small>${stats(h).p?wr(h).toFixed(1)+"% WR":"Нет статистики"}</small>
-    </div>
-  `).join("");
-
-  $("badge").textContent=list.length+" героев";
-  $("heroStatus").textContent=list.length?"":"Ничего не найдено";
-
-  const sorted=[...heroes]
-    .filter(h=>stats(h).p>=10)
-    .sort((a,b)=>wr(b)-wr(a))
-    .slice(0,10);
-
-  $("tiers").innerHTML=sorted.map((h,i)=>`
-    <div class="result">
-      <img src="${img(h)}" loading="lazy" alt="">
-      <div>
-        <b>${i+1}. ${safe(h.localized_name)}</b>
-        <div class="muted">${wr(h).toFixed(1)}% WR</div>
-      </div>
-    </div>
-  `).join("");
+function heroCard(h){
+ return `<div class="hero" data-hero="${h.id}">
+ <img src="${image(h)}" loading="lazy" alt="">
+ <div class="hero-body"><b>${safe(h.localized_name)}</b>
+ <small>${stat(h).picks?wr(h).toFixed(1)+"% WR":"Нет статистики"}</small></div></div>`;
 }
-
+function renderHeroes(){
+ const q=$("search").value.toLowerCase();
+ let list=heroes.filter(h=>
+  (h.localized_name||"").toLowerCase().includes(q)&&
+  (pos==="all"||positions(h).includes(+pos))
+ );
+ list.sort((a,b)=>$("sort").value==="wr"?wr(b)-wr(a):
+  a.localized_name.localeCompare(b.localized_name));
+ $("heroGrid").innerHTML=list.map(heroCard).join("")||'<div class="empty">Герои не найдены</div>';
+ $("heroStatus").textContent=list.length+" героев";
+ const top=[...heroes].filter(h=>stat(h).picks>100).sort((a,b)=>wr(b)-wr(a)).slice(0,10);
+ $("tiers").innerHTML=top.map((h,i)=>`
+ <div class="result"><img src="${image(h)}"><div class="info"><b>${i+1}. ${safe(h.localized_name)}</b>
+ <div class="muted">${wr(h).toFixed(1)}% · ${stat(h).picks.toLocaleString("ru-RU")} матчей</div></div></div>`).join("");
+}
 function itemImage(it){
-  const name=it?.name||"";
-  const raw=it?.img||"";
-
-  if(raw&&/^https?:\/\//i.test(raw))return raw;
-  if(raw&&raw.startsWith("/"))return CDN+raw;
-  if(raw)return CDN+"/apps/dota2/images/items/"+raw;
-  if(name)return CDN+"/apps/dota2/images/items/"+name+"_lg.png";
-  return "";
+ if(!it)return "";
+ if(it.img?.startsWith("http"))return it.img;
+ if(it.img?.startsWith("/"))return CDN+it.img;
+ const name=(it.name||"").replace(/^item_/,"");
+ return name?`${CDN}/apps/dota2/images/items/${name}_lg.png`:"";
 }
-
+function itemCards(obj){
+ const entries=Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ if(!entries.length)return '<p class="muted">Статистика пока недоступна.</p>';
+ return `<div class="items">${entries.map(([id])=>{
+  const it=items[id];
+  if(!it)return `<div class="item">Предмет ${safe(id)}</div>`;
+  return `<div class="item"><img src="${safe(itemImage(it))}" onerror="this.style.display='none'"><span>${safe(it.dname||it.name)}</span></div>`;
+ }).join("")}</div>`;
+}
 function phase(title,obj){
-
-  const list=Object.entries(obj||{})
-    .sort((a,b)=>b[1]-a[1])
-    .slice(0,8);
-
-  return `
-    <div class="phase">${title}</div>
-    <div class="items">
-    ${list.map(([id])=>{
-      const it=items[id];
-
-      if(!it)return `<div class="item">Предмет #${safe(id)}</div>`;
-
-      const src=itemImage(it);
-
-      return `
-        <div class="item">
-          <img
-            src="${safe(src)}"
-            alt="${safe(it.dname||it.name)}"
-            loading="lazy"
-            onerror="this.style.display='none'">
-          <span>${safe(it.dname||it.name||"Предмет")}</span>
-        </div>
-      `;
-    }).join("")||"<span class='muted'>Нет данных</span>"}
-    </div>
-  `;
+ return `<div class="phase">${title}</div>${itemCards(obj)}`;
 }
-
-const situational=[
-  ["Black King Bar","15–25 мин","Против сильного магического урона и контроля."],
-  ["Force Staff","12–22 мин","Для спасения себя или союзника."],
-  ["Glimmer Cape","12–20 мин","Для сейва союзника."],
-  ["Lotus Orb","20–30 мин","Против направленных заклинаний."],
-  ["Ghost Scepter","10–20 мин","Против физического фокуса."],
-  ["Aeon Disk","25–35 мин","Если тебя первым находят."],
-  ["Pipe of Insight","18–28 мин","Против магического урона."],
-  ["Shiva's Guard","25–35 мин","Против лечения и физического урона."]
-];
-
+function situational(h){
+ const roles=h.roles||[];
+ const list=[];
+ const add=(name,why)=>list.push({name,why});
+ if(roles.includes("Carry")||roles.includes("Escape")){
+  add("Black King Bar","Если вражеский контроль и магический урон мешают наносить урон.");
+  add("Butterfly","Если нужна дополнительная защита от физического урона.");
+  add("Satanic","Если не хватает выживаемости в затяжных боях.");
+  add("Monkey King Bar","Если противники уклоняются от атак.");
+ }
+ if(roles.includes("Support")){
+  add("Glimmer Cape","Для спасения союзника и защиты от магического урона.");
+  add("Force Staff","Чтобы вытаскивать союзников из опасных ситуаций.");
+  add("Aeon Disk","Если тебя часто быстро выключают из драки.");
+  add("Aether Lens","Если важно безопаснее применять способности.");
+ }
+ if(roles.includes("Initiator")||roles.includes("Durable")){
+  add("Blink Dagger","Для быстрого начала командного боя.");
+  add("Pipe of Insight","Если команде нужна защита от магического урона.");
+  add("Lotus Orb","Против опасных направленных заклинаний.");
+  add("Crimson Guard","Против большого количества физического урона.");
+ }
+ if(roles.includes("Nuker")||roles.includes("Disabler")){
+  add("Aghanim's Scepter","Если улучшение способности героя полезно в текущей игре.");
+  add("Kaya","Когда важны магический урон и эффективность заклинаний.");
+  add("Eul's Scepter","Для снятия некоторых эффектов и контроля темпа.");
+  add("Scythe of Vyse","Для дополнительного контроля опасной цели.");
+ }
+ return list.length?list:[{name:"Black King Bar",why:"Рассматривай против сильного контроля и магического урона."},
+ {name:"Force Staff",why:"Полезен для мобильности и спасения союзников."}];
+}
+function adviceFor(h){
+ const r=h.roles||[];
+ const tips=[];
+ if(r.includes("Carry"))tips.push("Сосредоточься на стабильном фарме и выборе безопасных маршрутов.");
+ if(r.includes("Support"))tips.push("Помогай команде обзором, контролем и своевременной помощью на линиях.");
+ if(r.includes("Initiator"))tips.push("Следи за позициями союзников перед началом драки.");
+ if(r.includes("Nuker"))tips.push("Используй способности для давления на линии и контроля темпа.");
+ if(r.includes("Durable"))tips.push("Не начинай драку без понимания, где находятся союзники.");
+ return tips.join(" ")||"Изучай сильные стороны героя и адаптируй план к составам команд.";
+}
 async function openHero(id){
-
-  const h=byId[id];
-  const t=++token;
-
-  if(!h)return;
-
-  $("mImg").src=img(h);
-  $("mName").textContent=h.localized_name;
-
-  $("mMeta").textContent=
-    (h.primary_attr||"").toUpperCase()+" · "+
-    (h.attack_type==="Ranged"?"Дальний бой":"Ближний бой");
-
-  $("mRoles").textContent=
-    (h.roles||[]).join(" · ")+
-    " | Позиции примерно: "+positions(h).join(", ");
-
-  const s=stats(h);
-
-  $("mStats").textContent=
-    `${s.p.toLocaleString("ru-RU")} пиков · ${wr(h).toFixed(1)}% побед`;
-
-  $("mItems").textContent="Загружаю предметы...";
-  $("mMatchups").textContent="Загружаю матчапы...";
-
-  $("mSituational").innerHTML=
-    "<p class='note'>Тайминги ориентировочные. Выбор предметов зависит от игры.</p>"+
-    situational.map(x=>`
-      <p>
-        <b>${x[0]}</b>
-        <span class="tag">${x[1]}</span><br>
-        <span class="muted">${x[2]}</span>
-      </p>
-    `).join("");
-
-  $("modal").classList.add("open");
-
-  const results=await Promise.allSettled([
-    api(`${API}/heroes/${id}/itemPopularity`),
-    api(`${API}/heroes/${id}/matchups`)
-  ]);
-
-  if(t!==token)return;
-
-  if(results[0].status==="fulfilled"){
-
-    const p=results[0].value;
-
-    $("mItems").innerHTML=
-      phase("Старт · 0–5 мин",p.start_game_items)+
-      phase("Ранняя игра · 5–15 мин",p.early_game_items)+
-      phase("Средняя игра · 15–30 мин",p.mid_game_items)+
-      phase("Поздняя игра · 30+ мин",p.late_game_items);
-
-  }else{
-    $("mItems").textContent="Не удалось загрузить предметы.";
-  }
-
-  if(results[1].status==="fulfilled"){
-
-    const a=results[1].value
-      .filter(x=>x.games_played>=50&&byId[x.hero_id])
-      .sort((a,b)=>a.wins/a.games_played-b.wins/b.games_played)
-      .slice(0,5);
-
-    $("mMatchups").innerHTML=a.map(x=>`
-      <div class="pick">
-        <img src="${img(byId[x.hero_id])}" alt="">
-        ${safe(byId[x.hero_id].localized_name)}
-        · ${(x.wins/x.games_played*100).toFixed(1)}% WR
-      </div>
-    `).join("")||"Недостаточно матчей.";
-
-  }else{
-    $("mMatchups").textContent="Ошибка загрузки матчапов.";
-  }
+ const h=byId[id];if(!h)return;
+ currentHero=id;const t=++modalToken;
+ $("mImg").src=image(h);$("mName").textContent=h.localized_name;
+ $("mMeta").textContent=(h.primary_attr||"").toUpperCase()+" · "+(h.attack_type||"");
+ const s=stat(h);
+ $("mStats").innerHTML=`<div class="statgrid">
+ <div class="stat"><b>${s.picks.toLocaleString("ru-RU")}</b><span class="muted">Пиков</span></div>
+ <div class="stat"><b>${wr(h).toFixed(1)}%</b><span class="muted">Винрейт</span></div></div>`;
+ $("mRoles").innerHTML=(h.roles||[]).map(x=>`<span class="tag">${safe(x)}</span>`).join("")+
+ `<p class="muted">Примерные позиции: ${positions(h).join(", ")||"нет данных"}</p>`;
+ $("mItems").textContent="Загружаю статистику предметов...";
+ $("mSituational").innerHTML=situational(h).map(x=>`<p><b>${safe(x.name)}</b><br><span class="muted">${safe(x.why)}</span></p>`).join("");
+ $("mAdvice").textContent=adviceFor(h);
+ $("mMatchups").textContent="Загружаю...";
+ $("modalFavorite").textContent=favorites.includes(id)?"♥ Удалить из любимых":"❤️ Добавить в любимые";
+ $("modal").classList.add("open");
+ const results=await Promise.allSettled([
+  api(`${API}/heroes/${id}/itemPopularity`),
+  api(`${API}/heroes/${id}/matchups`)
+ ]);
+ if(t!==modalToken)return;
+ if(results[0].status==="fulfilled"){
+  const p=results[0].value;
+  $("mItems").innerHTML=phase("Стартовые предметы",p.start_game_items)+
+  phase("Ранняя игра",p.early_game_items)+phase("Мидгейм",p.mid_game_items)+phase("Лейт",p.late_game_items);
+ }else $("mItems").textContent="Не удалось загрузить предметы.";
+ if(results[1].status==="fulfilled"){
+  const rows=results[1].value.filter(x=>x.games_played>=50&&byId[x.hero_id])
+  .sort((a,b)=>a.wins/a.games_played-b.wins/b.games_played).slice(0,6);
+  $("mMatchups").innerHTML=rows.map(x=>`
+   <div class="result"><img src="${image(byId[x.hero_id])}"><div class="info">
+   <b>${safe(byId[x.hero_id].localized_name)}</b>
+   <div class="muted">${(x.wins/x.games_played*100).toFixed(1)}% побед героя</div>
+   </div></div>`).join("")||"Недостаточно данных.";
+ }else $("mMatchups").textContent="Не удалось загрузить матчапы.";
 }
-
-function pickPool(input,output,arr,type){
-
-  const q=$(input).value.toLowerCase();
-
-  $(output).innerHTML=heroes
-    .filter(h=>
-      !arr.includes(h.id)&&
-      (h.localized_name||"").toLowerCase().includes(q)
-    )
-    .slice(0,10)
-    .map(h=>`
-      <button class="pick" data-add="${h.id}" data-type="${type}">
-        <img src="${img(h)}" alt="">
-        ${safe(h.localized_name)} +
-      </button>
-    `).join("");
+function renderFavorites(){
+ $("favPool").innerHTML=heroes.filter(h=>!favorites.includes(h.id)&&
+ h.localized_name.toLowerCase().includes($("favSearch").value.toLowerCase()))
+ .slice(0,8).map(h=>`<button class="pick" data-fav-add="${h.id}"><img src="${image(h)}">${safe(h.localized_name)} +</button>`).join("");
+ $("favList").innerHTML=favorites.map(id=>byId[id]).filter(Boolean).map(h=>`
+ <div class="result"><img src="${image(h)}"><div class="info"><b>${safe(h.localized_name)}</b>
+ <div class="muted">${(h.roles||[]).join(" · ")}</div></div>
+ <button class="btn secondary" data-fav-remove="${h.id}">×</button></div>`).join("")||
+ '<div class="empty">Пока нет любимых героев. Добавь первого!</div>';
 }
-
-function drawPicks(){
-
-  for(const [arr,id,type] of [
-    [enemy,"enemies","enemy"],
-    [ally,"allies","ally"]
-  ]){
-
-    $(id).innerHTML=arr.map(n=>`
-      <span class="pick">
-        <img src="${img(byId[n])}" alt="">
-        ${safe(byId[n].localized_name)}
-        <button data-remove="${n}" data-type="${type}">×</button>
-      </span>
-    `).join("");
-  }
-
-  pickPool("enemySearch","enemyPool",enemy,"enemy");
-  pickPool("allySearch","allyPool",ally,"ally");
-}
-
-async function draft(){
-
-  if(!enemy.length){
-    $("draftResult").textContent="Сначала выбери героев соперника.";
-    return;
-  }
-
-  const p=+$("draftPos").value;
-
-  const candidates=heroes
-    .filter(h=>
-      !enemy.includes(h.id)&&
-      !ally.includes(h.id)&&
-      positions(h).includes(p)
-    )
-    .sort((a,b)=>wr(b)-wr(a))
-    .slice(0,20);
-
-  $("draftResult").textContent="Запрашиваю статистику матчапов...";
-
-  const out=[];
-
-  for(let i=0;i<candidates.length;i+=4){
-
-    const batch=await Promise.all(
-      candidates.slice(i,i+4).map(async h=>{
-        try{
-          return[h,await api(`${API}/heroes/${h.id}/matchups`)];
-        }catch{
-          return[h,[]];
-        }
-      })
-    );
-
-    for(const [h,rows] of batch){
-
-      const match=enemy
-        .map(id=>rows.find(x=>x.hero_id===id&&x.games_played>=20))
-        .filter(Boolean);
-
-      const avg=match.length?
-        match.reduce((s,x)=>s+x.wins/x.games_played,0)/match.length:
-        null;
-
-      out.push({h,avg,n:match.length,wr:wr(h)});
-    }
-  }
-
-  out.sort((a,b)=>(b.avg??.5)-(a.avg??.5));
-
-  $("draftResult").innerHTML=
-    "<h3>Лучшие доступные варианты</h3>"+
-    out.slice(0,8).map((x,i)=>`
-      <div class="result">
-        <img src="${img(x.h)}" alt="">
-        <div>
-          <b>${i+1}. ${safe(x.h.localized_name)}</b>
-          <div class="muted">
-            ${x.n?
-              `Средний матчап: ${(x.avg*100).toFixed(1)}%`:
-              "Мало матчап-данных"}
-            · Общий WR ${x.wr.toFixed(1)}%
-          </div>
-          <div class="muted">
-            Роли: ${(x.h.roles||[]).join(", ")}
-          </div>
-        </div>
-        <b class="good">${x.n?(x.avg*100).toFixed(0)+"%":"—"}</b>
-      </div>
-    `).join("")+
-    "<p class='note'>Данные основаны на матчапах OpenDota. При малом числе матчей оценка ненадёжна.</p>";
-}
-
-function renderSupport(){
-
-  const h=byId[+$("supHero").value];
-
-  if(!h){
-    $("wardAdvice").textContent="Выбери героя.";
-    $("partners").textContent="Выбери саппорта.";
-    return;
-  }
-
-  const stage=$("stage").value;
-  const side=$("side").value;
-
-  const text={
-    lane:"На линии обеспечь обзор подходов для защиты от ганга. Следи за рунами и проходами.",
-    mid:"Ставь обзор на входах в территорию, где команда планирует фармить или драться.",
-    late:"Контролируй подходы к Рошану и безопасные маршруты. Не заходи в тёмную территорию один ради варда."
-  };
-
-  $("wardAdvice").innerHTML=`
-    <b>${safe(h.localized_name)} · ${side}</b><br>
-    ${text[stage]}
-  `;
-
-  const carry=heroes
-    .filter(x=>x.id!==h.id&&positions(x).includes(1))
-    .sort((a,b)=>{
-
-      const score=x=>
-        ((h.roles||[]).includes("Disabler")?2:0)+
-        ((h.roles||[]).includes("Nuker")?1:0);
-
-      return score(b)-score(a);
-
-    })
-    .slice(0,6);
-
-  $("partners").innerHTML=
-    "<p class='note'>Примеры керри по совместимости ролей, не точный рейтинг синергии.</p>"+
-    carry.map(x=>`
-      <span class="pick">
-        <img src="${img(x)}" alt="">
-        ${safe(x.localized_name)}
-      </span>
-    `).join("");
-}
-
-/* Рекомендации точек вардов.
-   Координаты примерные, их нужно сверять с актуальной картой. */
-
-const wardSpots={
-
-  Radiant:{
-    lane:[
-      {x:25,y:70,type:"observer",name:"Ориентир для обзора нижней линии"},
-      {x:38,y:56,type:"sentry",name:"Ориентир для проверки прохода"},
-      {x:48,y:47,type:"observer",name:"Ориентир для обзора реки"}
-    ],
-    mid:[
-      {x:36,y:60,type:"observer",name:"Ориентир для обзора своей территории"},
-      {x:52,y:47,type:"sentry",name:"Ориентир для проверки реки"},
-      {x:62,y:37,type:"observer",name:"Ориентир для обзора подхода"}
-    ],
-    late:[
-      {x:25,y:72,type:"observer",name:"Ориентир для защиты своей территории"},
-      {x:50,y:48,type:"observer",name:"Ориентир для контроля центрального прохода"},
-      {x:70,y:28,type:"sentry",name:"Ориентир для проверки опасной зоны"}
-    ]
-  },
-
-  Dire:{
-    lane:[
-      {x:75,y:30,type:"observer",name:"Ориентир для обзора верхней линии"},
-      {x:62,y:44,type:"sentry",name:"Ориентир для проверки прохода"},
-      {x:52,y:53,type:"observer",name:"Ориентир для обзора реки"}
-    ],
-    mid:[
-      {x:64,y:40,type:"observer",name:"Ориентир для обзора своей территории"},
-      {x:48,y:53,type:"sentry",name:"Ориентир для проверки реки"},
-      {x:38,y:63,type:"observer",name:"Ориентир для обзора подхода"}
-    ],
-    late:[
-      {x:75,y:28,type:"observer",name:"Ориентир для защиты своей территории"},
-      {x:50,y:52,type:"observer",name:"Ориентир для контроля центрального прохода"},
-      {x:30,y:72,type:"sentry",name:"Ориентир для проверки опасной зоны"}
-    ]
-  }
-};
-
-function renderWardMap(){
-
-  const side=$("side").value;
-  const stage=$("stage").value;
-  const spots=wardSpots[side]?.[stage]||[];
-
-  $("wardMarkers").innerHTML=spots.map((spot,i)=>`
-    <button
-      class="ward-marker ${spot.type}"
-      style="left:${spot.x}%;top:${spot.y}%"
-      data-ward="${i}"
-      title="${safe(spot.name)}">
-      ${spot.type==="observer"?"O":"S"}
-    </button>
-  `).join("");
-
-  $("wardInfo").textContent=
-    `${side} · ${stage==="lane"?"Лайнинг":stage==="mid"?"Мидгейм":"Лейт"} · Выбери отметку на карте.`;
-
-  $("wardMarkers").querySelectorAll("[data-ward]").forEach(button=>{
-
-    button.onclick=()=>{
-      const spot=spots[+button.dataset.ward];
-
-      $("wardInfo").innerHTML=`
-        <b>${spot.type==="observer"?"Observer Ward":"Sentry Ward"}</b><br>
-        ${safe(spot.name)}
-      `;
-    };
-
+function similarHeroes(){
+ if(!favorites.length){$("similarResults").innerHTML="Сначала добавь любимых героев.";return}
+ const chosen=favorites.map(id=>byId[id]).filter(Boolean);
+ const score=h=>{
+  let value=0;
+  chosen.forEach(f=>{
+   if(h.id===f.id)return;
+   const common=(h.roles||[]).filter(x=>(f.roles||[]).includes(x)).length;
+   value+=common*3;
+   if(h.primary_attr===f.primary_attr)value+=2;
+   if(h.attack_type===f.attack_type)value+=1;
+   if(positions(h).some(p=>positions(f).includes(p)))value+=2;
   });
+  return value;
+ };
+ const list=heroes.filter(h=>!favorites.includes(h.id)).map(h=>({h,s:score(h)}))
+ .sort((a,b)=>b.s-a.s).slice(0,8);
+ $("similarResults").innerHTML=list.map(x=>`
+ <div class="result"><img src="${image(x.h)}"><div class="info">
+ <b>${safe(x.h.localized_name)}</b><div class="muted">${(x.h.roles||[]).join(" · ")}</div>
+ <span class="tag">Сходство по ролям и характеристикам</span></div>
+ <button class="btn secondary" data-fav-add="${x.h.id}">+</button></div>`).join("");
 }
-
-/* Переключение вкладок */
-
-document.querySelectorAll(".tab").forEach(b=>{
-
-  b.onclick=()=>{
-
-    document.querySelectorAll(".tab,.panel")
-      .forEach(x=>x.classList.remove("active"));
-
-    b.classList.add("active");
-    $(b.dataset.tab).classList.add("active");
-
-    $("position").style.display=
-      b.dataset.tab==="heroes"?"flex":"none";
-
-    $("search").style.display=
-      b.dataset.tab==="heroes"?"block":"none";
-
-    $("rank").parentElement.style.display=
-      b.dataset.tab==="heroes"?"grid":"none";
-  };
-});
-
-$("heroGrid").onclick=e=>{
-  const c=e.target.closest("[data-hero]");
-  if(c)openHero(+c.dataset.hero);
+function learnHero(id){
+ const h=byId[id];if(!h)return;
+ const r=h.roles||[];
+ let plan=[];
+ if(r.includes("Carry"))plan=["Изучай безопасный фарм и добивание крипов.","Следи за картой и не рискуй без информации о соперниках.","Подключайся к дракам, когда у тебя есть ключевые предметы."];
+ if(r.includes("Support"))plan=["Помогай керри контролировать линию.","Следи за рунами, перемещениями соперников и обзором.","Сохраняй способности для защиты или начала драки."];
+ if(r.includes("Initiator"))plan=["Оценивай расположение союзников перед инициацией.","Не начинай драку, если команда далеко.","Ищи возможности поймать важную цель."];
+ if(r.includes("Nuker"))plan.push("Используй заклинания для давления на линии и контроля противника.");
+ if(!plan.length)plan=["Изучи способности героя и потренируй их применение.","Следи за мини-картой.","Подбирай предметы под угрозы в конкретном матче."];
+ $("learnResult").innerHTML=`
+ <div class="block"><h3>План обучения · ${safe(h.localized_name)}</h3>
+ <img src="${image(h)}" style="width:100%;max-width:400px;border-radius:12px">
+ <p><b>Роли:</b> ${(h.roles||[]).join(", ")}</p>
+ <p><b>Сложность:</b> ${h.attack_type==="Melee"?"Обрати внимание на позиционирование в ближнем бою.":"Тренируй дистанцию и позиционирование."}</p>
+ <h3>Первые шаги</h3>${plan.map((x,i)=>`<p>${i+1}. ${safe(x)}</p>`).join("")}
+ <h3>Прокачка способностей</h3>
+ <p class="note">Точная последовательность прокачки для этого героя не загружена из статистического источника. Проверь актуальные сборки и порядок способностей перед матчем. Не существует одной схемы для всех матчапов.</p>
+ <h3>Тренировка</h3>
+ <p>1. Проведи тренировочную игру и изучи дальность способностей.<br>
+ 2. Проверь, какие способности помогают на линии.<br>
+ 3. Сравни сборки в нескольких матчах высокого рейтинга.</p>
+ <button class="btn" data-fav-add="${h.id}">❤️ Добавить в любимые</button>
+ </div>`;
+}
+function renderLearnPool(){
+ $("learnPool").innerHTML=heroes.filter(h=>h.localized_name.toLowerCase().includes($("learnSearch").value.toLowerCase())).slice(0,12)
+ .map(h=>`<button class="pick" data-learn="${h.id}"><img src="${image(h)}">${safe(h.localized_name)}</button>`).join("");
+}
+function pool(input,output,arr,type){
+ const q=$(input).value.toLowerCase();
+ $(output).innerHTML=heroes.filter(h=>!arr.includes(h.id)&&h.localized_name.toLowerCase().includes(q))
+ .slice(0,9).map(h=>`<button class="pick" data-add="${h.id}" data-type="${type}"><img src="${image(h)}">${safe(h.localized_name)} +</button>`).join("");
+}
+function drawPicks(){
+ [["enemy","enemies",enemy],["ally","allies",ally]].forEach(([type,id,arr])=>{
+  $(id).innerHTML=arr.map(n=>`<span class="pick"><img src="${image(byId[n])}">${safe(byId[n].localized_name)}<button data-remove="${n}" data-type="${type}">×</button></span>`).join("");
+ });
+ pool("enemySearch","enemyPool",enemy,"enemy");
+ pool("allySearch","allyPool",ally,"ally");
+}
+async function draft(){
+ if(!enemy.length){$("draftResult").textContent="Сначала выбери соперников.";return}
+ const p=+$("draftPos").value;
+ const candidates=heroes.filter(h=>!enemy.includes(h.id)&&!ally.includes(h.id)&&positions(h).includes(p))
+ .sort((a,b)=>wr(b)-wr(a)).slice(0,12);
+ $("draftResult").textContent="Анализирую матчапы...";
+ let out=[];
+ for(let i=0;i<candidates.length;i+=3){
+  const batch=await Promise.all(candidates.slice(i,i+3).map(async h=>{
+   try{return [h,await api(`${API}/heroes/${h.id}/matchups`)]}catch{return[h,[]]}
+  }));
+  batch.forEach(([h,rows])=>{
+   const matches=enemy.map(id=>rows.find(x=>x.hero_id===id&&x.games_played>=20)).filter(Boolean);
+   const avg=matches.length?matches.reduce((s,x)=>s+x.wins/x.games_played,0)/matches.length:null;
+   out.push({h,avg,n:matches.reduce((s,x)=>s+x.games_played,0),count:matches.length});
+  });
+ }
+ out.sort((a,b)=>(b.avg??.5)-(a.avg??.5));
+ $("draftResult").innerHTML="<h3>Рекомендации</h3>"+out.slice(0,8).map((x,i)=>`
+ <div class="result"><img src="${image(x.h)}"><div class="info"><b>${i+1}. ${safe(x.h.localized_name)}</b>
+ <div class="muted">${x.avg===null?"Мало данных":`Средний результат: ${(x.avg*100).toFixed(1)}%`}</div>
+ <div class="muted">${x.count} матчапов · ${x.n} матчей в выборке</div></div></div>`).join("")+
+ '<p class="note">Это статистическая подсказка, а не гарантия победы. Учитывай опыт игрока и синергию команды.</p>';
+}
+function renderSupport(){
+ const h=byId[+$("supHero").value];
+ if(!h){$("wardAdvice").textContent="Выбери саппорта.";return}
+ const stage=$("stage").value;
+ const advice={
+ lane:"Помогай контролировать линию, следи за отводами и опасными подходами к керри.",
+ mid:"Ставь обзор вокруг территории, где команда фармит. Следи за рунами и перемещениями.",
+ late:"Согласовывай обзор перед Рошаном и важными объектами. Не заходи в тёмную область один."
+ };
+ $("wardAdvice").innerHTML=`<b>${safe(h.localized_name)}</b><br>${advice[stage]}`;
+ $("supportTips").innerHTML=`
+ <p>• Покупай обзор под конкретную цель команды.</p>
+ <p>• Не трать все расходники одновременно без причины.</p>
+ <p>• Следи за тем, где пропали герои соперника.</p>
+ <p>• Сохраняй способности для защиты союзников.</p>
+ <p>• Не рискуй в одиночку ради установки варда.</p>`;
+ const carry=heroes.filter(x=>x.id!==h.id&&positions(x).includes(1))
+ .map(x=>({x,score:(x.roles||[]).filter(r=>(h.roles||[]).includes(r)).length}))
+ .sort((a,b)=>b.score-a.score).slice(0,6);
+ $("partners").innerHTML=carry.map(({x})=>`<span class="pick"><img src="${image(x)}">${safe(x.localized_name)}</span>`).join("")+
+ '<p class="note">Подбор по пересечению ролей, а не подтверждённая статистика синергии.</p>';
+}
+const spots={
+ lane:[[25,70,"obs","Обзор подхода к линии"],[42,55,"sen","Проверка прохода"],[53,47,"obs","Обзор реки"]],
+ mid:[[35,60,"obs","Обзор подхода к центру"],[50,48,"sen","Проверка обзорной зоны"],[65,37,"obs","Контроль входа на возвышенность"]],
+ late:[[25,72,"obs","Защита своей территории"],[50,50,"obs","Контроль центральной зоны"],[72,28,"sen","Проверка опасного прохода"]]
 };
-
-$("close").onclick=()=>$("modal").classList.remove("open");
-
-$("modal").onclick=e=>{
-  if(e.target.id==="modal")$("modal").classList.remove("open");
-};
-
-$("search").oninput=render;
-$("rank").onchange=render;
-$("sort").onchange=render;
-
-$("position").onclick=e=>{
-
-  const b=e.target.closest("[data-pos]");
-  if(!b)return;
-
-  document.querySelectorAll(".chip")
-    .forEach(x=>x.classList.remove("active"));
-
-  b.classList.add("active");
-  pos=b.dataset.pos;
-  render();
-};
-
-$("enemySearch").oninput=()=>
-  pickPool("enemySearch","enemyPool",enemy,"enemy");
-
-$("allySearch").oninput=()=>
-  pickPool("allySearch","allyPool",ally,"ally");
-
-document.addEventListener("click",e=>{
-
-  const a=e.target.closest("[data-add]");
-
-  if(a){
-
-    const arr=a.dataset.type==="enemy"?enemy:ally;
-
-    if(arr.length<5&&!arr.includes(+a.dataset.add)){
-      arr.push(+a.dataset.add);
-    }
-
-    drawPicks();
-  }
-
-  const r=e.target.closest("[data-remove]");
-
-  if(r){
-
-    const arr=r.dataset.type==="enemy"?enemy:ally;
-    const index=arr.indexOf(+r.dataset.remove);
-
-    if(index!==-1)arr.splice(index,1);
-
-    drawPicks();
-  }
-});
-
-$("analyze").onclick=draft;
-
-$("supHero").onchange=renderSupport;
-
-$("side").onchange=()=>{
-  renderSupport();
-  renderWardMap();
-};
-
-$("stage").onchange=()=>{
-  renderSupport();
-  renderWardMap();
-};
-
-/* Загрузка и автоматическое обновление данных */
-
+function renderWardMap(){
+ const side=$("side").value,stage=$("stage").value;
+ const reverse=side==="Dire";
+ const arr=spots[stage];
+ $("wardMarkers").innerHTML=arr.map((s,i)=>{
+  const x=reverse?100-s[0]:s[0],y=reverse?100-s[1]:s[1];
+  return `<button class="marker ${s[2]}" style="left:${x}%;top:${y}%" data-ward="${i}">${s[2]==="obs"?"O":"S"}</button>`;
+ }).join("");
+ $("wardInfo").textContent=side+" · "+stage+" · Выбери точку.";
+ $("wardMarkers").querySelectorAll("[data-ward]").forEach(b=>b.onclick=()=>{
+  const s=arr[+b.dataset.ward];
+  $("wardInfo").innerHTML=`<b>${s[2]==="obs"?"Observer Ward":"Sentry Ward"}</b><br>${safe(s[3])}`;
+ });
+}
+function renderNotes(){
+ $("savedNotes").innerHTML=notes.map((n,i)=>`<div class="result"><div class="info">${safe(n)}</div><button class="btn secondary" data-note-remove="${i}">×</button></div>`).join("")||'<p class="muted">Заметок пока нет.</p>';
+ $("goals").innerHTML=goals.map((g,i)=>`<div class="result"><div class="info">${safe(g)}</div><button class="btn secondary" data-goal-remove="${i}">×</button></div>`).join("")||'<p class="muted">Целей пока нет.</p>';
+}
 async function refreshData(){
-
-  if(updating)return;
-
-  updating=true;
-  $("badge").textContent="Обновление...";
-
-  try{
-
-    const [h,it]=await Promise.all([
-      api(API+"/heroStats"),
-      api(API+"/constants/items")
-    ]);
-
-    if(!Array.isArray(h)){
-      throw Error("Некорректные данные героев");
-    }
-
-    heroes=h;
-    byId={};
-    items={};
-
-    heroes.forEach(x=>{
-      byId[x.id]=x;
-    });
-
-    Object.entries(it).forEach(([key,x])=>{
-
-      if(x?.id)items[x.id]=x;
-      if(x?.name)items[x.id??key]=x;
-
-    });
-
-    const selected=$("supHero").value;
-
-    $("supHero").innerHTML=
-      '<option value="">Герой...</option>'+
-      '<option disabled>— Герои —</option>'+
-      heroes
-        .filter(x=>x.roles?.includes("Support"))
-        .map(x=>`
-          <option value="${x.id}">
-            ${safe(x.localized_name)}
-          </option>
-        `).join("");
-
-    $("supHero").value=selected;
-
-    render();
-    drawPicks();
-    renderSupport();
-    renderWardMap();
-
-    lastUpdate=Date.now();
-
-    $("badge").textContent=
-      "Обновлено: "+new Date(lastUpdate).toLocaleTimeString("ru-RU");
-
-    $("heroStatus").textContent=
-      "Данные OpenDota успешно загружены.";
-
-  }catch(e){
-
-    console.error("Ошибка обновления:",e);
-
-    $("badge").textContent="Ошибка обновления";
-
-    $("heroStatus").textContent=
-      "Не удалось загрузить данные. Проверь интернет или попробуй позже.";
-
-  }finally{
-
-    updating=false;
-  }
+ if(updating)return;updating=true;$("badge").textContent="Загрузка...";
+ try{
+  const [h,it]=await Promise.all([api(API+"/heroStats"),api(API+"/constants/items")]);
+  if(!Array.isArray(h))throw Error("Некорректный список героев");
+  heroes=h;byId={};items={};
+  heroes.forEach(x=>byId[x.id]=x);
+  Object.entries(it||{}).forEach(([k,x])=>{if(x?.id)items[x.id]=x;else if(x?.name)items[k]=x});
+  const old=$("supHero").value;
+  $("supHero").innerHTML='<option value="">Герой...</option>'+heroes.filter(x=>x.roles?.includes("Support"))
+   .map(x=>`<option value="${x.id}">${safe(x.localized_name)}</option>`).join("");
+  $("supHero").value=old;
+  renderHeroes();renderFavorites();renderLearnPool();drawPicks();renderSupport();renderWardMap();
+  lastUpdate=Date.now();
+  $("badge").textContent="Данные обновлены";
+  $("heroStatus").textContent="OpenDota успешно загружена.";
+ }catch(e){
+  console.error(e);$("badge").textContent="Ошибка загрузки";
+  $("heroStatus").textContent="Не удалось загрузить данные. Проверь интернет или попробуй позже.";
+ }finally{updating=false}
 }
 
-/* Первый запуск */
-refreshData();
-
-/* Повторная загрузка каждые 6 часов */
-setInterval(()=>{
-  refreshData();
-},6*60*60*1000);
-
-/* Проверка после возвращения на страницу */
-document.addEventListener("visibilitychange",()=>{
-
-  if(!document.hidden && Date.now()-lastUpdate>6*60*60*1000){
-    refreshData();
-  }
+/* Навигация */
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll(".tab,.panel").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");$(b.dataset.tab).classList.add("active");
+ const isHeroes=b.dataset.tab==="heroes";
+ $("position").style.display=isHeroes?"flex":"none";
+ $("search").style.display=isHeroes?"block":"none";
+ $("rank").parentElement.style.display=isHeroes?"grid":"none";
 });
-
+$("position").onclick=e=>{
+ const b=e.target.closest("[data-pos]");if(!b)return;
+ document.querySelectorAll(".chip").forEach(x=>x.classList.remove("active"));
+ b.classList.add("active");pos=b.dataset.pos;renderHeroes();
+};
+$("heroGrid").onclick=e=>{const c=e.target.closest("[data-hero]");if(c)openHero(+c.dataset.hero)};
+$("close").onclick=()=>{$("modal").classList.remove("open");modalToken++};
+$("modal").onclick=e=>{if(e.target.id==="modal"){$("modal").classList.remove("open");modalToken++}};
+$("modalFavorite").onclick=()=>{
+ if(!currentHero)return;
+ favorites.includes(currentHero)?favorites=favorites.filter(x=>x!==currentHero):favorites.push(currentHero);
+ write("dota_favorites",favorites);renderFavorites();
+ $("modalFavorite").textContent=favorites.includes(currentHero)?"♥ Удалить из любимых":"❤️ Добавить в любимые";
+};
+$("search").oninput=renderHeroes;$("rank").onchange=renderHeroes;$("sort").onchange=renderHeroes;
+$("favSearch").oninput=renderFavorites;
+$("similarBtn").onclick=similarHeroes;
+$("favPool").onclick=e=>{
+ const b=e.target.closest("[data-fav-add]");if(!b)return;
+ const id=+b.dataset.favAdd;if(!favorites.includes(id))favorites.push(id);
+ write("dota_favorites",favorites);renderFavorites();
+};
+$("favList").onclick=e=>{
+ const b=e.target.closest("[data-fav-remove]");if(!b)return;
+ favorites=favorites.filter(x=>x!==+b.dataset.favRemove);
+ write("dota_favorites",favorites);renderFavorites();
+};
+$("learnSearch").oninput=renderLearnPool;
+$("learnPool").onclick=e=>{
+ const b=e.target.closest("[data-learn]");if(b)learnHero(+b.dataset.learn);
+};
+$("learnResult").onclick=e=>{
+ const b=e.target.closest("[data-fav-add]");if(!b)return;
+ const id=+b.dataset.favAdd;if(!favorites.includes(id))favorites.push(id);
+ write("dota_favorites",favorites);renderFavorites();
+};
+$("enemySearch").oninput=()=>pool("enemySearch","enemyPool",enemy,"enemy");
+$("allySearch").oninput=()=>pool("allySearch","allyPool",ally,"ally");
+document.addEventListener("click",e=>{
+ const a=e.target.closest("[data-add]");
+ if(a){
+  const arr=a.dataset.type==="enemy"?enemy:ally;
+  const id=+a.dataset.add;
+  if(arr.length<5&&!arr.includes(id))arr.push(id);
+  drawPicks();
+ }
+ const r=e.target.closest("[data-remove]");
+ if(r){
+  const arr=r.dataset.type==="enemy"?enemy:ally;
+  const i=arr.indexOf(+r.dataset.remove);if(i>=0)arr.splice(i,1);
+  drawPicks();
+ }
+ const nr=e.target.closest("[data-note-remove]");
+ if(nr){notes.splice(+nr.dataset.noteRemove,1);write("dota_notes",notes);renderNotes()}
+ const gr=e.target.closest("[data-goal-remove]");
+ if(gr){goals.splice(+gr.dataset.goalRemove,1);write("dota_goals",goals);renderNotes()}
+});
+$("analyze").onclick=draft;
+$("supHero").onchange=renderSupport;
+$("side").onchange=()=>{renderSupport();renderWardMap()};
+$("stage").onchange=()=>{renderSupport();renderWardMap()};
+$("saveNote").onclick=()=>{
+ const v=$("noteText").value.trim();if(!v)return;
+ notes.unshift(v);write("dota_notes",notes);$("noteText").value="";renderNotes();
+};
+$("addGoal").onclick=()=>{
+ const v=$("goalInput").value.trim();if(!v)return;
+ goals.push(v);write("dota_goals",goals);$("goalInput").value="";renderNotes();
+};
+if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand()}
+renderNotes();
+refreshData();
+setInterval(()=>{if(Date.now()-lastUpdate>6*60*60*1000)refreshData()},30*60*1000);
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&Date.now()-lastUpdate>6*60*60*1000)refreshData();
+});
 })();
 </script>
-
 </body>
 </html>
