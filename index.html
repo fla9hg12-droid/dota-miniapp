@@ -7,29 +7,88 @@
 <title>Dota Assistant+</title>
 <style>
 :root{--bg:#10100f;--panel:#191817;--panel2:#24211e;--text:#eee9df;--muted:#a59d91;--accent:#b84b3e;--gold:#c7a46a;--green:#77a58b;--red:#c85a50;--line:#39332d}
-*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:linear-gradient(180deg,#171513 0,#10100f 420px);color:var(--text);font:14px/1.55 Inter,Segoe UI,Arial,sans-serif;letter-spacing:.1px}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:linear-gradient(180deg,#171513 0,#10100f 420px);color:var(--text);font:14px/1.55 Inter,Segoe UI,Arial,sans-serif;letter-spacing:.1px}
 header{height:74px;padding:0 max(18px,calc((100% - 1260px)/2));display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #39332d;background:#11100fee;position:sticky;top:0;z-index:10;backdrop-filter:blur(10px)}
-.brand{font-family:Georgia,serif;font-size:23px;font-weight:700;letter-spacing:1.8px}.brand span{color:#c36b55}.subtitle{color:var(--muted);font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
+.brand{font-family:Georgia,serif;font-size:23px;font-weight:700;letter-spacing:1.8px}
+.brand span{color:#c36b55}
+.subtitle{color:var(--muted);font-size:11px;letter-spacing:1.2px;text-transform:uppercase}
 main{max-width:1260px;margin:auto;padding:26px 20px 60px;display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:start}
-.tabs{position:sticky;top:98px;display:flex;flex-direction:column;gap:5px;padding:10px 0}.tab{border:0;border-left:2px solid transparent;text-align:left;background:transparent;color:#aaa196;padding:12px 14px;border-radius:0 7px 7px 0;white-space:nowrap;cursor:pointer;font-size:13px;letter-spacing:.4px}.tab:hover{background:#24211e;color:var(--text)}.tab.active{background:#2a211e;border-left-color:var(--accent);color:#f0d7c6}
-.page{min-width:0}.panel{background:#1a1917;border:1px solid var(--line);border-radius:5px;padding:20px;margin:0 0 15px;box-shadow:0 10px 30px #0002}h1,h2,h3{margin:0 0 10px;font-family:Georgia,serif;font-weight:600}h2{font-size:24px;letter-spacing:.2px}h3{font-size:17px;color:#e3d5c2}.muted{color:var(--muted)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
-input,select,textarea{background:#11100f;color:var(--text);border:1px solid #484038;border-radius:3px;padding:11px 12px;font:inherit;min-width:0}input{flex:1;min-width:180px}textarea{width:100%;min-height:110px;resize:vertical}input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
-button{border:1px solid #a34a3d;border-radius:3px;background:#963f35;color:#fff4ec;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;letter-spacing:.2px}button:hover{filter:brightness(1.13)}button.secondary{background:#292520;color:#e9dfd2;border:1px solid #51483d}button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}button:disabled{opacity:.5;cursor:default}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.hero{display:flex;gap:12px;align-items:center;background:#201e1b;border:1px solid #39332d;padding:10px;border-radius:3px;min-width:0;transition:border-color .15s,background .15s}.hero:hover{border-color:#8f5749;background:#27221e}.hero img{width:66px;height:66px;border-radius:2px;object-fit:cover;background:#302a24}.hero strong{display:block;font-size:14px;letter-spacing:.2px}.hero small{color:var(--muted);font-size:11px}.hero .star{margin-left:auto;background:#302a24;border:1px solid #51483d;padding:6px 10px;color:var(--gold)}
-.badge{display:inline-block;border:1px solid #51483d;border-radius:2px;padding:3px 8px;color:#c5b9aa;font-size:11px;margin:2px}.stat{font-size:11px;color:var(--muted)}.hidden{display:none!important}.notice{padding:12px;border-radius:3px;background:#2c211d;color:#e8c9b5;border:1px solid #704438;margin:10px 0}.success{background:#1c2922;border-color:#3e654d;color:#c3e1cc}.error{background:#351d1b;border-color:#743b35;color:#ffd2c9}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.wardmap{height:310px;position:relative;overflow:hidden;border-radius:3px;border:1px solid #4b5140;background:linear-gradient(135deg,#344333,#1d2c27 48%,#4a4935);background-image:linear-gradient(35deg,transparent 47%,#a7ad7a22 48%,#a7ad7a22 50%,transparent 51%),linear-gradient(125deg,transparent 47%,#a7ad7a22 48%,#a7ad7a22 50%,transparent 51%),radial-gradient(ellipse at 50% 50%,#526147 0 16%,transparent 17%),linear-gradient(135deg,#344333,#1d2c27)}.wardmap:before{content:"";position:absolute;inset:10% 12%;border:2px solid #c0c79a44;transform:rotate(-25deg);border-radius:40%}.point{position:absolute;background:#d6b66e;border-radius:50%;width:17px;height:17px;border:3px solid #f6e8c8;box-shadow:0 0 0 5px #d6b66e33}.point.r{background:#b84b3e;border-color:#f4d0c8;box-shadow:0 0 0 5px #b84b3e33}.maplabel{position:absolute;bottom:8px;left:10px;background:#11100fdd;padding:5px 8px;border-radius:2px;font-size:11px}
+.tabs{position:sticky;top:98px;display:flex;flex-direction:column;gap:5px;padding:10px 0}
+.tab{border:0;border-left:2px solid transparent;text-align:left;background:transparent;color:#aaa196;padding:12px 14px;border-radius:0 7px 7px 0;white-space:nowrap;cursor:pointer;font-size:13px;letter-spacing:.4px}
+.tab:hover{background:#24211e;color:var(--text)}
+.tab.active{background:#2a211e;border-left-color:var(--accent);color:#f0d7c6}
+.page{min-width:0}
+.panel{background:#1a1917;border:1px solid var(--line);border-radius:5px;padding:20px;margin:0 0 15px;box-shadow:0 10px 30px #0002}
+h1,h2,h3{margin:0 0 10px;font-family:Georgia,serif;font-weight:600}
+h2{font-size:24px;letter-spacing:.2px}
+h3{font-size:17px;color:#e3d5c2}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+input,select,textarea{background:#11100f;color:var(--text);border:1px solid #484038;border-radius:3px;padding:11px 12px;font:inherit;min-width:0}
+input{flex:1;min-width:180px}
+textarea{width:100%;min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--gold);border-color:var(--gold)}
+button{border:1px solid #a34a3d;border-radius:3px;background:#963f35;color:#fff4ec;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;letter-spacing:.2px}
+button:hover{filter:brightness(1.13)}
+button.secondary{background:#292520;color:#e9dfd2;border:1px solid #51483d}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+button:disabled{opacity:.5;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.hero{display:flex;gap:12px;align-items:center;background:#201e1b;border:1px solid #39332d;padding:10px;border-radius:3px;min-width:0;transition:border-color .15s,background .15s}
+.hero:hover{border-color:#8f5749;background:#27221e}
+.hero img{width:66px;height:66px;border-radius:2px;object-fit:cover;background:#302a24}
+.hero strong{display:block;font-size:14px;letter-spacing:.2px}
+.hero small{color:var(--muted);font-size:11px}
+.hero .star{margin-left:auto;background:#302a24;border:1px solid #51483d;padding:6px 10px;color:var(--gold)}
+.badge{display:inline-block;border:1px solid #51483d;border-radius:2px;padding:3px 8px;color:#c5b9aa;font-size:11px;margin:2px}
+.stat{font-size:11px;color:var(--muted)}
+.winrate{color:#8fc6a0;font-weight:700}
+.no-data{color:#a59d91}
+.hidden{display:none!important}
+.notice{padding:12px;border-radius:3px;background:#2c211d;color:#e8c9b5;border:1px solid #704438;margin:10px 0}
+.success{background:#1c2922;border-color:#3e654d;color:#c3e1cc}
+.error{background:#351d1b;border-color:#743b35;color:#ffd2c9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wardmap{height:310px;position:relative;overflow:hidden;border-radius:3px;border:1px solid #4b5140;background:linear-gradient(135deg,#344333,#1d2c27 48%,#4a4935);background-image:linear-gradient(35deg,transparent 47%,#a7ad7a22 48%,#a7ad7a22 50%,transparent 51%),linear-gradient(125deg,transparent 47%,#a7ad7a22 48%,#a7ad7a22 50%,transparent 51%),radial-gradient(ellipse at 50% 50%,#526147 0 16%,transparent 17%),linear-gradient(135deg,#344333,#1d2c27)}
+.wardmap:before{content:"";position:absolute;inset:10% 12%;border:2px solid #c0c79a44;transform:rotate(-25deg);border-radius:40%}
+.point{position:absolute;background:#d6b66e;border-radius:50%;width:17px;height:17px;border:3px solid #f6e8c8;box-shadow:0 0 0 5px #d6b66e33}
+.point.r{background:#b84b3e;border-color:#f4d0c8;box-shadow:0 0 0 5px #b84b3e33}
+.maplabel{position:absolute;bottom:8px;left:10px;background:#11100fdd;padding:5px 8px;border-radius:2px;font-size:11px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-spacing:.4px}
-@media(max-width:760px){header{height:64px;padding:0 15px}.subtitle{display:none}main{display:block;padding:15px 12px 84px}.tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;top:auto;display:flex;flex-direction:row;gap:0;justify-content:space-around;overflow-x:auto;background:#141210f5;border-top:1px solid var(--line);padding:5px 3px calc(5px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}.tab{flex:1;text-align:center;border:0;border-top:2px solid transparent;border-radius:0;padding:8px 5px;font-size:10px;min-width:54px}.tab.active{border-top-color:var(--accent);background:#29211e}.two{grid-template-columns:1fr}.panel{padding:15px}.hero img{width:56px;height:56px}.grid{grid-template-columns:1fr 1fr;gap:8px}.hero{gap:8px;padding:8px}.hero img{width:48px;height:48px}.hero small{font-size:10px}.hero .star{padding:5px 8px}}
-@media(max-width:390px){.grid{grid-template-columns:1fr}.brand{font-size:20px}}
+@media(max-width:760px){
+header{height:64px;padding:0 15px}
+.subtitle{display:none}
+main{display:block;padding:15px 12px 84px}
+.tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;top:auto;display:flex;flex-direction:row;gap:0;justify-content:space-around;overflow-x:auto;background:#141210f5;border-top:1px solid var(--line);padding:5px 3px calc(5px + env(safe-area-inset-bottom));backdrop-filter:blur(12px)}
+.tab{flex:1;text-align:center;border:0;border-top:2px solid transparent;border-radius:0;padding:8px 5px;font-size:10px;min-width:54px}
+.tab.active{border-top-color:var(--accent);background:#29211e}
+.two{grid-template-columns:1fr 1fr}
+.panel{padding:15px}
+.hero img{width:56px;height:56px}
+.grid{grid-template-columns:1fr 1fr;gap:8px}
+.hero{gap:8px;padding:8px}
+.hero img{width:48px;height:48px}
+.hero small{font-size:10px}
+.hero .star{padding:5px 8px}
+}
+@media(max-width:390px){
+.grid{grid-template-columns:1fr}
+.brand{font-size:20px}
+}
 </style>
 </head>
 <body>
+
 <header>
 <div class="brand">DOTA <span>ASSISTANT+</span></div>
 <div class="subtitle">Герои • драфт • обучение • заметки</div>
 </header>
 
 <main>
+
 <nav class="tabs" id="tabs">
 <button class="tab active" data-tab="heroes">Герои</button>
 <button class="tab" data-tab="favorites">Мои герои</button>
@@ -44,10 +103,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <div class="row">
 <div class="grow">
 <h2>Герои Dota 2</h2>
-<div class="muted">Поиск, роли и популярность по данным OpenDota.</div>
+<div class="muted">Винрейт, роли и популярность по данным OpenDota.</div>
 </div>
 <button id="refresh">Обновить данные</button>
 </div>
+
 <div class="row" style="margin-top:13px">
 <input id="search" placeholder="Найти героя...">
 <select id="roleFilter">
@@ -59,13 +119,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <option>Hard Support</option>
 </select>
 <select id="sort">
+<option value="win">По винрейту: лучший сначала</option>
 <option value="pick">По популярности</option>
-<option value="win">По винрейту</option>
 <option value="name">По имени</option>
 </select>
 </div>
+
 <div id="status" class="stat" style="margin-top:9px">Загрузка героев...</div>
 </div>
+
 <div id="heroList" class="grid"></div>
 </section>
 
@@ -75,6 +137,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <p class="muted">Добавляй героев в избранное и смотри персонажей со схожими характеристиками.</p>
 <div id="favoriteList" class="grid"></div>
 </div>
+
 <div class="panel">
 <h3>Кого попробовать следующим?</h3>
 <div id="similarList" class="grid"></div>
@@ -85,10 +148,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <div class="panel">
 <h2>Помощник драфта</h2>
 <p class="muted">Выбери героев противника — приложение покажет кандидатов с подходящими матчапами по статистике OpenDota.</p>
+
 <div class="row">
 <input id="enemySearch" placeholder="Найти героя противника">
 <button id="addEnemy">Добавить</button>
 </div>
+
 <div id="enemyList" style="margin:12px 0"></div>
 <button id="counterBtn">Подобрать контрпики</button>
 <div id="counterResults" class="grid" style="margin-top:14px"></div>
@@ -108,6 +173,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <div class="panel">
 <h2>Помощник саппорта</h2>
 <p>Базовый чек-лист для игры на позиции поддержки.</p>
+
 <div class="two">
 <div>
 <h3>На линии</h3>
@@ -118,6 +184,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <li>Не забирай безопасный фарм у керри без причины.</li>
 </ul>
 </div>
+
 <div>
 <h3>После линии</h3>
 <ul>
@@ -133,6 +200,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <div class="panel">
 <h3>Схема зон обзора</h3>
 <p class="muted">Это условная схема, не точная игровая карта и не координаты мест установки вардов.</p>
+
 <div class="wardmap">
 <span class="point" style="left:19%;top:23%"></span>
 <span class="point" style="left:72%;top:28%"></span>
@@ -141,6 +209,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 <span class="point r" style="left:22%;top:76%"></span>
 <span class="maplabel">Условные зоны контроля обзора • не в масштабе</span>
 </div>
+
 <div class="row">
 <span class="badge">● союзный обзор</span>
 <span class="badge">● опасная зона / контроль противника</span>
@@ -168,19 +237,25 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:20px;letter-s
 </div>
 <span class="badge">OpenDota API</span>
 </div>
-<div class="stat">Статистика может обновляться с задержкой. Рекомендации носят справочный характер и не гарантируют результат матча.</div>
+<div class="stat">Статистика может обновляться с задержкой. Винрейт зависит от выборки матчей и не гарантирует результат в отдельной игре.</div>
 </div>
+
 </main>
 
 <footer>Dota Assistant+ • Неофициальный фан-проект. Не связан с Valve.</footer>
 
 <script>
 const API='https://api.opendota.com/api';
-let heroes=[], stats=[], enemies=[];
+
+let heroes=[];
+let stats=[];
+let enemies=[];
+let favorites=JSON.parse(localStorage.getItem('dota_assistant_favorites_v2')||'[]');
+
 const $=id=>document.getElementById(id);
+
 const favKey='dota_assistant_favorites_v2';
 const noteKey='dota_assistant_notes_v2';
-let favorites=JSON.parse(localStorage.getItem(favKey)||'[]');
 
 const roleMap={
 'Carry':'Carry',
@@ -194,7 +269,7 @@ const roleMap={
 };
 
 function roles(h){
-return (h.roles||[]).map(r=>roleMap[r]||r);
+return [...new Set((h.roles||[]).map(r=>roleMap[r]||r))];
 }
 
 function img(h){
@@ -210,13 +285,20 @@ return heroes.find(h=>h.id===Number(id));
 }
 
 function winrate(s){
-let p=Number(s?.pub_pick||s?.pro_pick||0);
-let w=Number(s?.pub_win||s?.pro_win||0);
-return p?Math.round(w/p*1000)/10:0;
+let p=Number(s?.pub_pick||0);
+let w=Number(s?.pub_win||0);
+
+if(!p)return null;
+
+return Math.round(w/p*1000)/10;
 }
 
 function statFor(h){
 return stats.find(s=>s.id===h.id)||{};
+}
+
+function matchCount(s){
+return Number(s?.pub_pick||0);
 }
 
 function saveFav(){
@@ -226,36 +308,64 @@ localStorage.setItem(favKey,JSON.stringify(favorites));
 function card(h,showStats=true){
 let s=statFor(h);
 let wr=winrate(s);
-return `<article class="hero">
+let count=matchCount(s);
+
+let statText='';
+
+if(showStats){
+statText=wr===null
+?'Винрейт: нет данных'
+:`<span class="winrate">${wr}% WR</span> • ${count.toLocaleString('ru-RU')} матчей`;
+}
+
+return `
+<article class="hero">
 <img src="${img(h)}" loading="lazy" onerror="this.style.visibility='hidden'">
 <div class="grow">
 <strong>${name(h)}</strong>
-<small>${roles(h).join(' • ')||'Роль не указана'}${showStats&&(s.pub_pick||s.pro_pick)?' • '+wr+'% WR':''}</small>
+<small>${roles(h).join(' • ')||'Роль не указана'}</small>
+${showStats?`<small>${statText}</small>`:''}
 </div>
 <button class="star" data-fav="${h.id}" title="Избранное">${favorites.includes(h.id)?'★':'☆'}</button>
 </article>`;
 }
 
 function renderHeroes(){
-let q=$('search').value.toLowerCase();
+let q=$('search').value.toLowerCase().trim();
 let r=$('roleFilter').value;
 let sort=$('sort').value;
-let list=heroes.filter(h=>name(h).toLowerCase().includes(q)&&(!r||roles(h).includes(r)));
 
-list.sort((a,b)=>
-sort==='name'?name(a).localeCompare(name(b)):
-sort==='win'?winrate(statFor(b))-winrate(statFor(a)):
-Number(statFor(b).pub_pick||0)-Number(statFor(a).pub_pick||0)
+let list=heroes.filter(h=>
+name(h).toLowerCase().includes(q)&&
+(!r||roles(h).includes(r))
 );
 
-$('heroList').innerHTML=list.map(h=>card(h)).join('')||'<div class="notice">Ничего не найдено.</div>';
+list.sort((a,b)=>{
+let wa=winrate(statFor(a));
+let wb=winrate(statFor(b));
+
+if(sort==='name')return name(a).localeCompare(name(b));
+
+if(sort==='pick'){
+return matchCount(statFor(b))-matchCount(statFor(a));
+}
+
+// Герои без статистики идут в конец.
+if(wa===null&&wb!==null)return 1;
+if(wb===null&&wa!==null)return -1;
+
+return (wb??0)-(wa??0);
+});
+
+$('heroList').innerHTML=list.map(h=>card(h)).join('')||
+'<div class="notice">Ничего не найдено.</div>';
 }
 
 function renderFavorites(){
 let list=favorites.map(findHero).filter(Boolean);
 
 $('favoriteList').innerHTML=list.length?
-list.map(h=>card(h,false)).join(''):
+list.map(h=>card(h,true)).join(''):
 '<div class="notice">Пока нет избранных героев. Добавь их во вкладке «Герои».</div>';
 
 let rec=[];
@@ -280,28 +390,61 @@ $('similarList').innerHTML=rec.slice(0,8).map(x=>`
 <strong>${name(x.h)}</strong>
 <div class="muted">Похож на ${name(x.base)}: совпадают некоторые роли и характеристики.</div>
 <button class="secondary" data-fav="${x.h.id}">${favorites.includes(x.h.id)?'★ В избранном':'☆ В избранное'}</button>
-</div>`).join('')||'<div class="muted">Добавь несколько героев в избранное, чтобы увидеть похожих.</div>';
+</div>`).join('')||
+'<div class="muted">Добавь несколько героев в избранное, чтобы увидеть похожих.</div>';
 }
 
 function renderAcademyOptions(){
+let current=$('academyHero').value;
+
 $('academyHero').innerHTML=heroes.map(h=>
 `<option value="${h.id}">${name(h)}</option>`
 ).join('');
+
+if(heroes.some(h=>String(h.id)===current)){
+$('academyHero').value=current;
+}
+
 renderAcademy();
 }
 
-let itemNames={};
+let itemNames=null;
+let itemNamesPromise=null;
 let itemCache={};
+
+async function getItemNames(){
+if(itemNames)return itemNames;
+
+if(!itemNamesPromise){
+itemNamesPromise=fetch(API+'/constants/items')
+.then(r=>{
+if(!r.ok)throw Error('Не удалось загрузить предметы');
+return r.json();
+})
+.then(data=>{
+itemNames=data;
+return data;
+})
+.catch(e=>{
+itemNamesPromise=null;
+throw e;
+});
+}
+
+return itemNamesPromise;
+}
 
 async function getHeroItems(id){
 if(itemCache[id])return itemCache[id];
 
 let [pop,items]=await Promise.all([
-fetch(API+`/heroes/${id}/itemPopularity`).then(r=>r.ok?r.json():{}),
-fetch(API+'/constants/items').then(r=>r.ok?r.json():{})
+fetch(API+`/heroes/${id}/itemPopularity`).then(r=>{
+if(!r.ok)throw Error('Ошибка статистики предметов');
+return r.json();
+}),
+getItemNames()
 ]);
 
-itemNames=items;
 let result={};
 
 for(let phase of [
@@ -313,16 +456,17 @@ for(let phase of [
 let obj=pop[phase]||{};
 
 result[phase]=Object.entries(obj)
-.sort((a,b)=>b[1]-a[1])
+.sort((a,b)=>Number(b[1])-Number(a[1]))
 .slice(0,6)
-.map(([id,count])=>({
-name:itemNames[id]?.dname||itemNames[id]?.name||('Предмет #'+id),
-count
+.map(([itemId,count])=>({
+name:items[itemId]?.dname||items[itemId]?.name||('Предмет #'+itemId),
+count:Number(count)
 }))
 .filter(x=>x.name);
 }
 
 itemCache[id]=result;
+
 return result;
 }
 
@@ -356,14 +500,19 @@ groups.push(['Если много уклонения',['Monkey King Bar']]);
 return groups;
 }
 
+let academyRequest=0;
+
 async function renderAcademy(){
-let h=findHero($('academyHero').value)||heroes[0];
+let requestId=++academyRequest;
+let selectedId=Number($('academyHero').value);
+let h=findHero(selectedId)||heroes[0];
+
 if(!h)return;
 
 let s=statFor(h);
 
 $('academyContent').innerHTML=`
-<div class="row">${card(h,false)}</div>
+<div class="row">${card(h,true)}</div>
 
 <div class="notice">
 Сборка ниже строится по статистике предметов именно этого героя в OpenDota.
@@ -403,8 +552,8 @@ $('academyContent').innerHTML=`
 Основной атрибут: ${h.primary_attr||'—'}.
 </p>
 <p>
-Публичные матчи в выборке: ${s.pub_pick||'нет данных'} •
-Победы: ${s.pub_win||'нет данных'} •
+Публичные матчи в выборке: ${s.pub_pick?s.pub_pick.toLocaleString('ru-RU'):'нет данных'} •
+Победы: ${s.pub_win?s.pub_win.toLocaleString('ru-RU'):'нет данных'} •
 Винрейт: ${s.pub_pick?winrate(s)+'%':'нет данных'}
 </p>
 <p class="muted">
@@ -415,6 +564,10 @@ $('academyContent').innerHTML=`
 
 try{
 let build=await getHeroItems(h.id);
+
+// Не даём старому запросу перезаписать данные нового выбранного героя.
+if(requestId!==academyRequest)return;
+if(Number($('academyHero').value)!==h.id)return;
 
 let labels={
 start_game_items:'Стартовые предметы',
@@ -443,35 +596,59 @@ ${situationalFor(h).map(([title,items])=>
 </div>`;
 
 }catch(e){
-$('heroBuild').innerHTML='<div class="notice error">Не удалось загрузить предметы этого героя. Попробуй позже.</div>';
+if(requestId!==academyRequest)return;
+
+$('heroBuild').innerHTML=
+'<div class="notice error">Не удалось загрузить предметы этого героя. Попробуй позже.</div>';
+
+console.error(e);
 }
 }
 
 async function load(){
 $('status').textContent='Загружаю данные OpenDota...';
+$('status').className='stat';
+
+$('refresh').disabled=true;
 
 try{
-let h=await fetch(API+'/heroStats').then(r=>{
-if(!r.ok)throw Error('HTTP '+r.status);
-return r.json();
-});
+let response=await fetch(API+'/heroStats');
 
-heroes=h.filter(x=>x.localized_name);
-stats=h;
+if(!response.ok){
+throw Error('HTTP '+response.status);
+}
+
+let data=await response.json();
+
+if(!Array.isArray(data)||!data.length){
+throw Error('Пустой ответ API');
+}
+
+heroes=data.filter(x=>x.localized_name);
+stats=data;
 
 heroes.sort((a,b)=>name(a).localeCompare(name(b)));
 
-$('status').textContent=`Загружено героев: ${heroes.length}.`;
-$('updatedAt').textContent='Обновлено: '+new Date().toLocaleString('ru-RU');
+$('status').textContent=
+`Загружено героев: ${heroes.length}. Сортировка по винрейту.`;
+
+$('updatedAt').textContent=
+'Обновлено: '+new Date().toLocaleString('ru-RU');
 
 renderHeroes();
 renderFavorites();
 renderAcademyOptions();
 
 }catch(e){
-$('status').textContent='Не удалось загрузить данные. Проверь подключение и попробуй обновить страницу.';
+$('status').textContent=
+'Не удалось загрузить данные. Проверь подключение и попробуй обновить страницу.';
+
 $('status').className='stat error';
+
 console.error(e);
+
+}else{
+$('refresh').disabled=false;
 }
 }
 
@@ -503,6 +680,7 @@ favorites.filter(x=>x!==id):
 [...favorites,id];
 
 saveFav();
+
 renderHeroes();
 renderFavorites();
 });
@@ -517,6 +695,11 @@ $('academyHero').onchange=renderAcademy;
 $('addEnemy').onclick=()=>{
 let q=$('enemySearch').value.trim().toLowerCase();
 
+if(!q){
+$('enemyList').textContent='Введи имя героя.';
+return;
+}
+
 let h=heroes.find(x=>name(x).toLowerCase()===q)||
 heroes.find(x=>name(x).toLowerCase().includes(q));
 
@@ -525,7 +708,12 @@ $('enemyList').textContent='Герой не найден.';
 return;
 }
 
-if(!enemies.includes(h.id))enemies.push(h.id);
+if(enemies.includes(h.id)){
+$('enemyList').textContent='Этот герой уже добавлен.';
+return;
+}
+
+enemies.push(h.id);
 
 $('enemySearch').value='';
 renderEnemies();
@@ -534,7 +722,14 @@ renderEnemies();
 function renderEnemies(){
 $('enemyList').innerHTML=enemies.map(id=>{
 let h=findHero(id);
-return `<span class="badge">${name(h)} <button class="ghost" data-remove="${id}">×</button></span>`;
+
+if(!h)return '';
+
+return `
+<span class="badge">
+${name(h)}
+<button class="ghost" data-remove="${id}" style="padding:2px 6px">×</button>
+</span>`;
 }).join('')||'<span class="muted">Пока никого не добавлено.</span>';
 }
 
@@ -549,44 +744,105 @@ renderEnemies();
 
 $('counterBtn').onclick=async()=>{
 if(!enemies.length){
-$('counterResults').innerHTML='<div class="notice">Сначала добавь героев противника.</div>';
+$('counterResults').innerHTML=
+'<div class="notice">Сначала добавь героев противника.</div>';
 return;
 }
 
-$('counterResults').innerHTML='<div class="muted">Анализирую матчапы...</div>';
+$('counterBtn').disabled=true;
+
+$('counterResults').innerHTML=
+'<div class="muted">Анализирую матчапы...</div>';
 
 try{
 let all=await Promise.all(
-enemies.map(id=>
-fetch(API+`/heroes/${id}/matchups`).then(r=>r.json())
-)
+enemies.map(async id=>{
+let response=await fetch(API+`/heroes/${id}/matchups`);
+
+if(!response.ok){
+throw Error('Ошибка загрузки матчапов');
+}
+
+return response.json();
+})
 );
 
 let scores={};
 
-all.forEach(rows=>{
+all.forEach((rows,index)=>{
+let enemyId=enemies[index];
+
 rows.forEach(x=>{
-scores[x.hero_id]=(scores[x.hero_id]||0)+Number(x.wins-x.games/2);
+let games=Number(x.games||0);
+let wins=Number(x.wins||0);
+
+if(games<30)return;
+
+let candidateId=Number(x.hero_id);
+
+if(!candidateId||enemies.includes(candidateId))return;
+
+let enemyWinrate=wins/games*100;
+
+// Положительное значение означает, что герой-кандидат
+// выигрывает этот матчап чаще, чем проигрывает.
+let delta=enemyWinrate-50;
+
+if(!scores[candidateId]){
+scores[candidateId]={
+total:0,
+count:0,
+samples:0,
+enemies:[]
+};
+}
+
+scores[candidateId].total+=delta;
+scores[candidateId].count++;
+scores[candidateId].samples+=games;
+scores[candidateId].enemies.push({
+id:enemyId,
+wr:enemyWinrate,
+games
+});
 });
 });
 
 let best=Object.entries(scores)
-.filter(([id])=>!enemies.includes(Number(id)))
-.sort((a,b)=>b[1]-a[1])
+.filter(([id,data])=>data.count>0&&findHero(id))
+.map(([id,data])=>({
+hero:findHero(id),
+average:data.total/data.count,
+count:data.count,
+samples:data.samples
+}))
+.sort((a,b)=>b.average-a.average)
 .slice(0,8);
 
-$('counterResults').innerHTML=best.map(([id,score])=>{
-let h=findHero(id);
-
-return h?`
+$('counterResults').innerHTML=best.map(x=>`
 <div class="panel">
-<strong>${name(h)}</strong>
-<div class="muted">Суммарный статистический сигнал: ${Math.round(score)}</div>
-</div>`:'';
-}).join('')||'<div class="notice">Недостаточно данных для рекомендаций.</div>';
+<strong>${name(x.hero)}</strong>
+<div class="winrate">
+${x.average>=0?'+':''}${x.average.toFixed(1)}% статистического преимущества
+</div>
+<div class="muted">
+Учтено матчапов: ${x.count} из ${enemies.length}
+</div>
+<div class="stat">
+Выборка: ${x.samples.toLocaleString('ru-RU')} матчей
+</div>
+</div>
+`).join('')||
+'<div class="notice">Недостаточно данных для рекомендаций. Попробуй выбрать других героев противника.</div>';
 
 }catch(e){
-$('counterResults').innerHTML='<div class="notice error">Не удалось получить матчапы. Попробуй позже.</div>';
+$('counterResults').innerHTML=
+'<div class="notice error">Не удалось получить матчапы. Попробуй позже.</div>';
+
+console.error(e);
+
+}finally{
+$('counterBtn').disabled=false;
 }
 };
 
