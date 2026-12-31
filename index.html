@@ -1,24 +1,222 @@
-dota-bot/
-├── config.py            ← ниже (новый, с WEBAPP_URL)
-├── api.py               ← как в прошлом сообщении, без изменений
-├── roles.py             ← как в прошлом сообщении, без изменений
-├── bot.py               ← ниже (полный, заменяет прошлый)
-├── requirements.txt     ← ниже
-├── Procfile             ← ниже
-└── docs/
-    └── index.html       ← ниже (это и есть «приложение»)
-    import os
-
-BOT_TOKEN = os.getenv("DOTA_BOT_TOKEN", "FILL: токен от @BotFather")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "FILL: https://ник.github.io/репо/")
+aiogram==3.13.1
+aiohttp==3.10.10
+"""Данные и клиент OpenDota: кэш в памяти + фоновое обновление."""
+import asyncio
+import time
+import logging
+import aiohttp
 
 DOTA_API = "https://api.opendota.com/api"
 CACHE_TTL = 6 * 3600
 STATS_TTL = 12 * 3600
-aiogram==3.13.1
-aiohttp==3.10.10
-web: python bot.py
-"""Dota 2 Assistant — бот + Mini App. Кнопка слева в меню Telegram ведёт в приложение."""
+
+log = logging.getLogger(__name__)
+
+ROLES = {
+    "carry": {
+        "name": "Керри (поз. 1)",
+        "icon": "🥇",
+        "desc": "Главный дамаг, фарм 600+ GPM, финишит игру.",
+        "lt": [
+            ("0–10", "Фарм лайна, 2–3 предмета на линии, не жми E без волны."),
+            ("10–20", "Первые большие предметы (Manta/BKB/Blink), заходи на башни."),
+            ("20–30", "Рошан по таймеру, драки 5×5, забираешь трон."),
+        ],
+        "tips": [
+            "Не дерись без 2 своих предметов.",
+            "Мапа гляди каждые 5 сек — картинка важнее механики.",
+            "Фарми лагеря, пока команда воюет — не стой без дела.",
+        ],
+    },
+    "mid": {
+        "name": "Мид (поз. 2)",
+        "icon": "🥈",
+        "desc": "Контроль рун, пиковый темп, ганкает боковые линии.",
+        "lt": [
+            ("0–10", "Руна, денай, контроль крипов, гляди 4-минутную руну."),
+            ("10–20", "Ганк на 6–9 мин, первый большой предмет, тащи темп."),
+            ("20–30", "Сплитпуш, контроль Рошана, ловля врагов по одному."),
+        ],
+        "tips": [
+            "Мид — это не «дуэль», это карта. Ротация важнее фарма.",
+            "Смотри руны каждые 2 минуты. Руна = бесплатный темп.",
+            "Не стой в центре — урон должен доставать до врага, а не до крипов.",
+        ],
+    },
+    "offlane": {
+        "name": "Оффлейн (поз. 3)",
+        "icon": "🥉",
+        "desc": "Танкует, инициирует, ломает темп врага.",
+        "lt": [
+            ("0–10", "Стой в оффлейне, не теряй опыт, выживай 1v2."),
+            ("10–20", "Blink/Force, ганкай мид, первым иди в драку."),
+            ("20–30", "Инициируй драки, снимай башни, ломай врага."),
+        ],
+        "tips": [
+            "Ты — точка входа в драку. Инициируй, а не жди.",
+            "Итемы на выживание > урон: Blade Mail, BKB, Heart.",
+            "Смотри, где враг — вход в драку должен быть неожиданным.",
+        ],
+    },
+    "support": {
+        "name": "Поддержка (поз. 4–5)",
+        "icon": "🛡",
+        "desc": "Варды, хил, контроль карты, спасение коров.",
+        "lt": [
+            ("0–10", "Ставь варды, харась кор, не жми руку — держи лайн."),
+            ("10–20", "Пуллинг, хил, ставь варды у Рошана, следи за врагом."),
+            ("20–30", "Давай вижн на драки, спасай коров, добивай контроль."),
+        ],
+        "tips": [
+            "Варды — это твоя работа, а не «когда останется время».",
+            "Не стой в фонтане — варди, тяни карту, помогай.",
+            "Смотри на карту: невидимый враг = твой провал вижна.",
+        ],
+    },
+    "roam": {
+        "name": "Роам (поз. 4)",
+        "icon": "🌀",
+        "desc": "Ранние ротации, ганки, давление по всей карте.",
+        "lt": [
+            ("0–5", "Бери руну, ганкай мид, сразу создавай давление."),
+            ("5–15", "Ротации по линиям, ищи киллы, не давай врагу фармить."),
+            ("15–25", "Инициируй драки, ломай башни, держи темп."),
+        ],
+        "tips": [
+            "Ты не саппорт — ты движок темпа. Не сиди на линии.",
+            "Ротация = 2–3 килла, если ты нашёл слабую линию.",
+            "Варды после ротации — часть ротации.",
+        ],
+    },
+}
+
+WARD_SPOTS = {
+    "early": [
+        "Река: 2 варда — у руны и у мида. Контроль рун = темп.",
+        "Треугольник за вражескими башнями — видишь ганки.",
+        "Лес врага: 1 вард на входе, 1 на выходе.",
+    ],
+    "mid": [
+        "Рошан: вард у ямы, второй за спиной — видишь, когда бьют.",
+        "Центр: вард на миду — контроль мидгейма.",
+        "Углы леса: видишь ротации и сплиты.",
+    ],
+    "late": [
+        "База врага: вард у трона и у выхода к Рошану.",
+        "Линии: варды в боковых линиях — контроль сплита.",
+        "Рошан-контроль: 2 варда — яма + выход.",
+    ],
+}
+
+SUPPORT_TIPS = [
+    "Ставь вард до того, как команда попросит.",
+    "Не жми хилку по кд — держи на инициацию врага.",
+    "Пулль вражеских крипов — это не мелочь, это опыт кора.",
+    "Смотри на карту чаще, чем на героя. Карта = твой экран.",
+]
+
+CARRY_TIPS = [
+    "Фарм > киллы. 10 крипов = 1 килл по золоту.",
+    "Не жми BKB на первом же стане — держи на ключевой файт.",
+    "Фарми лес, пока команда воюет — не стой в фонтане.",
+]
+
+
+class Cache:
+    def __init__(self):
+        self._data = {}
+        self._lock = asyncio.Lock()
+
+    def get(self, key, ttl):
+        ent = self._data.get(key)
+        if not ent:
+            return None
+        ts, val = ent
+        if time.time() - ts > ttl:
+            return None
+        return val
+
+    def stale(self, key):
+        ent = self._data.get(key)
+        return ent[1] if ent else None
+
+    async def set(self, key, val):
+        async with self._lock:
+            self._data[key] = (time.time(), val)
+
+    def keys(self):
+        return list(self._data.keys())
+
+
+class OpenDota:
+    """Тонкая обёртка над OpenDota. При ошибке сети отдаёт протухший кэш."""
+
+    def __init__(self, timeout=20, retries=3):
+        self._timeout = aiohttp.ClientTimeout(total=timeout)
+        self._retries = retries
+        self._session = None
+        self.cache = Cache()
+
+    async def _sess(self):
+        if self._session is None or self._session.closed:
+            self._session = aiohttp.ClientSession(timeout=self._timeout)
+        return self._session
+
+    async def _get(self, path, params=None):
+        sess = await self._sess()
+        last = None
+        for attempt in range(self._retries):
+            try:
+                async with sess.get(DOTA_API + path, params=params) as r:
+                    if r.status == 429:
+                        await asyncio.sleep(2 ** attempt)
+                        continue
+                    if r.status != 200:
+                        log.warning("GET %s -> %s", path, r.status)
+                        return None
+                    return await r.json()
+            except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+                last = e
+                await asyncio.sleep(1 + attempt)
+        log.error("GET %s failed: %s", path, last)
+        return None
+
+    async def _cached(self, key, ttl, path, params=None):
+        hit = self.cache.get(key, ttl)
+        if hit is not None:
+            return hit
+        data = await self._get(path, params)
+        if data is None:
+            return self.cache.stale(key)
+        await self.cache.set(key, data)
+        return data
+
+    async def heroes(self):
+        return await self._cached("heroes", CACHE_TTL, "/heroes")
+
+    async def hero_stats(self):
+        return await self._cached("heroStats", CACHE_TTL, "/heroStats")
+
+    async def close(self):
+        if self._session and not self._session.closed:
+            await self._session.close()
+
+
+async def refresher(api: OpenDota, stop: asyncio.Event):
+    """Фон: греет кэш, чтобы юзер никогда не ждал ответа API."""
+    while not stop.is_set():
+        try:
+            await asyncio.gather(api.heroes(), api.hero_stats())
+            log.info("cache refreshed, keys=%d", len(api.cache.keys()))
+        except Exception as e:
+            log.exception("refresher: %s", e)
+        try:
+            await asyncio.wait_for(stop.wait(), timeout=STATS_TTL)
+        except asyncio.TimeoutError:
+            pass"""Dota 2 Assistant — бот + Mini App. Первая строка: вставь токен."""
+BOT_TOKEN = "ВСТАВЬ_ТОКЕН"
+WEBAPP_URL = "https://твой_ник.github.io/dota-bot/"
+
 import asyncio
 import logging
 import os
@@ -28,13 +226,11 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import (CallbackQuery, MenuButtonWebApp, Message,
-                           WebAppInfo)
+from aiogram.types import (CallbackQuery, MenuButtonWebApp, Message, WebAppInfo)
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from api import OpenDota, refresher
-from config import BOT_TOKEN, WEBAPP_URL
-from roles import ROLES, WARD_SPOTS, SUPPORT_TIPS
+from data import (CARRY_TIPS, OpenDota, ROLES, SUPPORT_TIPS, WARD_SPOTS,
+                  refresher)
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -48,11 +244,6 @@ PAGE = 10
 HEROES: list = []
 ST_MAP: dict = {}
 
-ARCH = {
-    "carry": "carry", "mid": "mid", "offlane": "offlane",
-    "support": "support", "roam": "roam",
-}
-
 
 # ---------------------------------------------------------------- helpers
 
@@ -63,10 +254,6 @@ def pct(v):
 def bar(v, w=10):
     n = max(0, min(w, int(round(v * w))))
     return "▰" * n + "▱" * (w - n)
-
-
-def hero_stat(hid):
-    return ST_MAP.get(hid) or {}
 
 
 def pub_wr(s):
@@ -96,9 +283,9 @@ async def load_data():
     global HEROES, ST_MAP
     heroes = await api.heroes() or []
     stats = await api.hero_stats() or []
-    HEROES = sorted(heroes, key=lambda h: pub_wr(
-        next((s for s in stats if s["id"] == h["id"]), {})), reverse=True)
     ST_MAP = {s["id"]: s for s in stats}
+    HEROES = sorted(heroes, key=lambda h: pub_wr(ST_MAP.get(h["id"], {})),
+                    reverse=True)
     return HEROES
 
 
@@ -120,23 +307,22 @@ def kb_heroes(page):
     b = InlineKeyboardBuilder()
     start = page * PAGE
     for h in HEROES[start:start + PAGE]:
-        s = hero_stat(h["id"])
-        wr = pub_wr(s)
+        wr = pub_wr(ST_MAP.get(h["id"], {}))
         b.button(text=f"{h['localized_name']} · {pct(wr)}",
                  callback_data=f"hero:{h['id']}")
-    nav = []
+    nav = 0
     if page > 0:
-        nav.append(("⬅️", f"heroes:{page - 1}"))
+        b.button(text="⬅️", callback_data=f"heroes:{page - 1}")
+        nav += 1
     if start + PAGE < len(HEROES):
-        nav.append(("➡️", f"heroes:{page + 1}"))
-    for txt, cb in nav:
-        b.button(text=txt, callback_data=cb)
+        b.button(text="➡️", callback_data=f"heroes:{page + 1}")
+        nav += 1
     b.button(text="🏠 Меню", callback_data="menu:main")
-    b.adjust(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1)
+    b.adjust(*([1] * PAGE + [max(1, nav), 1]))
     return b.as_markup()
 
 
-def kb_hero(hid):
+def kb_hero():
     b = InlineKeyboardBuilder()
     b.button(text="🧙 Все герои", callback_data="heroes:0")
     b.button(text="🏠 Меню", callback_data="menu:main")
@@ -147,8 +333,7 @@ def kb_hero(hid):
 def kb_roles():
     b = InlineKeyboardBuilder()
     for k, v in ROLES.items():
-        b.button(text=f"{v['icon']} {v['name'].split('(')[0].strip()}",
-                 callback_data=f"role:{k}")
+        b.button(text=f"{v['icon']} {v['name']}", callback_data=f"role:{k}")
     b.button(text="🏠 Меню", callback_data="menu:main")
     b.adjust(2, 2, 1, 1)
     return b.as_markup()
@@ -156,9 +341,9 @@ def kb_roles():
 
 def kb_wards():
     b = InlineKeyboardBuilder()
-    b.button(text="🟢 Ранняя игра", callback_data="ward:early")
-    b.button(text="🟡 Мидгейм", callback_data="ward:mid")
-    b.button(text="🔴 Лейт", callback_data="ward:late")
+    b.button(text="🟢 0–10", callback_data="ward:early")
+    b.button(text="🟡 10–25", callback_data="ward:mid")
+    b.button(text="🔴 25+", callback_data="ward:late")
     b.button(text="🏠 Меню", callback_data="menu:main")
     b.adjust(3, 1)
     return b.as_markup()
@@ -170,9 +355,9 @@ def kb_wards():
 async def cmd_start(msg: Message):
     await msg.answer(
         "🎮 <b>Dota 2 Assistant</b>\n\n"
-        "Винрейты, позиции, билды, тайминги, варды и контрпики.\n"
+        "Винрейты, позиции, тайминги, варды и контрпики.\n"
         "Данные OpenDota обновляются автоматически.\n\n"
-        "👇 Нажми <b>«Открыть приложение»</b> — или кнопку слева в меню Telegram.",
+        "👇 Жми <b>«Открыть приложение»</b> — или кнопку слева в меню Telegram.",
         reply_markup=kb_main(),
     )
 
@@ -191,12 +376,11 @@ async def cb_winrates(cb: CallbackQuery):
         return
     lines = ["🏆 <b>Топ-15 винрейтов — паб</b>", ""]
     for i, h in enumerate(HEROES[:15], 1):
-        s = hero_stat(h["id"])
-        wr = pub_wr(s)
+        wr = pub_wr(ST_MAP.get(h["id"], {}))
         tier = "🔥" if wr >= .53 else ("⚡" if wr >= .50 else "❄️")
         lines.append(f"{i}. {tier} <b>{h['localized_name']}</b> — {pct(wr)}\n"
-                     f"   {bar(wr, 10)}")
-    lines += ["", "<i>Открой приложение для фильтров по ролям и полной статистики.</i>"]
+                     f"   {bar(wr)}")
+    lines += ["", "<i>В приложении — фильтры по ролям и полная статистика.</i>"]
     await cb.message.edit_text("\n".join(lines), reply_markup=kb_heroes(0))
     await cb.answer()
 
@@ -220,17 +404,16 @@ async def cb_hero(cb: CallbackQuery):
     if not h:
         await cb.answer("герой не найден", show_alert=True)
         return
-    s = hero_stat(hid)
+    s = ST_MAP.get(hid, {})
     wr, pwr = pub_wr(s), pro_wr(s)
-    role = archetype(h.get("roles"))
-    r = ROLES[role]
+    r = ROLES[archetype(h.get("roles"))]
     lines = [
         f"<b>{h['localized_name']}</b>",
         f"<i>{', '.join(h.get('roles') or [])}</i>",
         "",
         f"📊 Паб WR: <b>{pct(wr)}</b>  {bar(wr)}",
         f"🏅 Про WR: <b>{pct(pwr) if pwr else '—'}</b>",
-        f"🎯 Пикрейт: <b>{pct((s.get('pub_pick') or 0) / max(1, sum(x.get('pub_pick') or 0 for x in ST_MAP.values()) * 0.0 + 1) / 10 ** 6)}</b>",
+        f"🎯 Пиков: <b>{s.get('pub_pick') or 0}</b>",
         "",
         f"{r['icon']} <b>{r['name']}</b> — {r['desc']}",
         "",
@@ -242,7 +425,7 @@ async def cb_hero(cb: CallbackQuery):
     for tip in r["tips"]:
         lines.append(f"• {tip}")
     lines += ["", "<i>Билд, варды и контрпики — в приложении.</i>"]
-    await cb.message.edit_text("\n".join(lines), reply_markup=kb_hero(hid))
+    await cb.message.edit_text("\n".join(lines), reply_markup=kb_hero())
     await cb.answer()
 
 
@@ -259,7 +442,8 @@ async def cb_role(cb: CallbackQuery):
     if not r:
         await cb.answer("нет такой роли", show_alert=True)
         return
-    lines = [f"{r['icon']} <b>{r['name']}</b>", f"<i>{r['desc']}</i>", "", "<b>Тайминги:</b>"]
+    lines = [f"{r['icon']} <b>{r['name']}</b>", f"<i>{r['desc']}</i>", "",
+             "<b>Тайминги:</b>"]
     for t, txt in r["lt"]:
         lines.append(f"⏱ <code>{t} мин</code> — {txt}")
     lines += ["", "<b>Советы:</b>"]
@@ -278,9 +462,9 @@ async def cb_wards(cb: CallbackQuery):
 @dp.callback_query(F.data.startswith("ward:"))
 async def cb_ward(cb: CallbackQuery):
     phase = cb.data.split(":")[1]
-    spots = WARD_SPOTS.get(phase, [])
-    lines = [f"👁 <b>Варды — {phase}</b>", ""]
-    for i, sp in enumerate(spots, 1):
+    names = {"early": "0–10 мин", "mid": "10–25 мин", "late": "25+ мин"}
+    lines = [f"👁 <b>Варды — {names.get(phase, phase)}</b>", ""]
+    for i, sp in enumerate(WARD_SPOTS.get(phase, []), 1):
         lines.append(f"{i}. {sp}")
     if phase == "early":
         lines += ["", "<b>Сапу:</b>"]
@@ -291,8 +475,12 @@ async def cb_ward(cb: CallbackQuery):
 
 @dp.callback_query(F.data == "menu:tips")
 async def cb_tips(cb: CallbackQuery):
-    lines = ["💡 <b>Советы по игре</b>", ""]
-    for k, r in ROLES.items():
+    lines = ["💡 <b>Советы по игре</b>", "", "🥇 <b>Керри</b>"]
+    lines += [f"• {t}" for t in CARRY_TIPS]
+    lines += ["", "🛡 <b>Саппорт</b>"]
+    lines += [f"• {t}" for t in SUPPORT_TIPS]
+    lines += [""]
+    for r in ROLES.values():
         lines.append(f"{r['icon']} <b>{r['name']}</b>")
         for tip in r["tips"][:2]:
             lines.append(f"• {tip}")
@@ -304,7 +492,7 @@ async def cb_tips(cb: CallbackQuery):
 # ---------------------------------------------------------------- infra
 
 async def health_server():
-    """Для бесплатного хостинга (Render и т.п.) — слушает $PORT и отвечает ok."""
+    """Слушает $PORT для бесплатных web-хостингов (Render и т.п.)."""
     port = int(os.getenv("PORT", "0") or 0)
     if not port:
         return
@@ -335,8 +523,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
-     <!doctype html>
+    asyncio.run(main())web: python bot.py<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -431,13 +618,13 @@ ul.tips li:before{content:"◆";position:absolute;left:0;color:var(--gold);font-
 .ward .i{width:26px;height:26px;flex:0 0 auto;border-radius:8px;display:grid;
   place-items:center;font-size:12px;font-weight:800;background:#1d2434;color:var(--gold)}
 .ward .t{font-size:13px;color:#cdd4e4;line-height:1.45}
-/* sheet */
 .back{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(3px);
   opacity:0;pointer-events:none;transition:.22s;z-index:40}
 .back.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:88vh;overflow-y:auto;
   background:linear-gradient(180deg,#161b26,#0d1017);border-radius:24px 24px 0 0;
-  border-top:1px solid #2b3348;transform:translateY(104%);transition:transform .26s cubic-bezier(.22,1,.36,1);
+  border-top:1px solid #2b3348;transform:translateY(104%);
+  transition:transform .26s cubic-bezier(.22,1,.36,1);
   padding:8px 16px 30px;box-shadow:0 -18px 50px rgba(0,0,0,.6)}
 .sheet.on{transform:none}
 .grab{width:42px;height:4px;border-radius:99px;background:#39425c;margin:6px auto 14px}
@@ -456,7 +643,6 @@ ul.tips li:before{content:"◆";position:absolute;left:0;color:var(--gold);font-
 .cnt .v{font-size:12px;font-weight:800}
 .load{text-align:center;color:var(--dim);font-size:13px;padding:40px 0}
 .err{text-align:center;color:var(--red);font-size:13px;padding:30px 0}
-.foot{text-align:center;font-size:10.5px;color:#4a5163;margin-top:18px}
 </style>
 </head>
 <body>
@@ -495,8 +681,8 @@ ul.tips li:before{content:"◆";position:absolute;left:0;color:var(--gold);font-
 </div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-try { tg?.ready(); tg?.expand(); tg?.setHeaderColor?.('#0b0d12'); } catch(e){}
+const tg = window.Telegram && window.Telegram.WebApp;
+try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor('#0b0d12'); } catch(e){}
 
 const API = 'https://api.opendota.com/api';
 const CDN = 'https://cdn.cloudflare.steamstatic.com';
@@ -527,7 +713,7 @@ const ROLES = {
     lt:[['0–5','Бери руну, ганкай мид, сразу создавай давление.'],
         ['5–15','Ротации по линиям, ищи киллы, не давай врагу фармить.'],
         ['15–25','Инициируй драки, ломай башни, держи темп.']],
-    tips:['Ты не саппорт — ты движок темпа. Не сиди на линии.','Ротация = 2–3 килла, если нашёл слабую линию.','Варды после ротации — часть ротации.']}
+    tips:['Ты не саппорт — ты движок темпа. Не сиди на линии.','Ротация = 2–3 килла, если ты нашёл слабую линию.','Варды после ротации — часть ротации.']}
 };
 
 const WARDS = {
@@ -544,7 +730,7 @@ const WARDS = {
 
 const SUPPORT_TIPS = ['Ставь вард до того, как команда попросит.',
   'Не жми хилку по кд — держи на инициацию врага.',
-  'Пулль вражеских крипов — это не плюс, это опыт кора.',
+  'Пулль вражеских крипов — это не мелочь, это опыт кора.',
   'Смотри на карту чаще, чем на героя. Карта = твой экран.'];
 
 const CARRY_TIPS = ['Фарм > киллы. 10 крипов = 1 килл по золоту.',
@@ -574,7 +760,7 @@ const pct = v => (v*100).toFixed(1)+'%';
 const wr = s => (s && s.pub_pick) ? s.pub_win/s.pub_pick : 0;
 const pwr = s => (s && s.pro_pick) ? s.pro_win/s.pro_pick : 0;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const img = h => CDN + (h.img || '');
+const hImg = h => CDN + ((BY_ID[h.id] && BY_ID[h.id].img) || h.img || '');
 
 function archetype(roles){
   const r = new Set(roles||[]);
@@ -587,7 +773,6 @@ function archetype(roles){
 
 function wrClass(v){ return v >= .52 ? 'win' : (v >= .48 ? 'mid' : 'lose'); }
 
-/* ---------------- tabs ---------------- */
 document.getElementById('tabs').addEventListener('click', e => {
   const t = e.target.closest('.tab'); if(!t) return;
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
@@ -601,17 +786,16 @@ document.getElementById('tabs').addEventListener('click', e => {
   if(TAB === 'tips') renderTips();
 });
 
-/* ---------------- rating ---------------- */
 function renderRating(){
   const el = document.getElementById('p-rate');
   const sorted = HEROES.slice().sort((a,b) => wr(BY_ID[b.id]) - wr(BY_ID[a.id]));
+  const total = STATS.reduce((a,x) => a + (x.pub_pick||0), 0) || 1;
   let html = '<h2>🏆 Винрейт всех героев — паб</h2>';
   html += sorted.map((h,i) => {
     const s = BY_ID[h.id] || {}, v = wr(s), pk = s.pub_pick || 0;
-    const total = STATS.reduce((a,x) => a + (x.pub_pick||0), 0) || 1;
     return `<div class="row" data-hero="${h.id}">
       <div class="rk">${i+1}</div>
-      <img class="ava" loading="lazy" src="${img(h)}" alt="">
+      <img class="ava" loading="lazy" src="${hImg(h)}" alt="">
       <div class="wrap">
         <div class="nm">${esc(h.localized_name)}</div>
         <div class="rl">${esc((h.roles||[]).join(' · '))} · pick ${(pk/total*100).toFixed(1)}%</div>
@@ -623,14 +807,12 @@ function renderRating(){
   el.innerHTML = html;
 }
 
-/* ---------------- heroes ---------------- */
 function renderHeroes(){
   const el = document.getElementById('p-heroes');
-  let html = `<input class="search" id="q" placeholder="Поиск героя…" value="${esc(SEARCH)}">
+  el.innerHTML = `<input class="search" id="q" placeholder="Поиск героя…" value="${esc(SEARCH)}">
     <div class="chips" id="fchips">${ARCH_FILTERS.map(f =>
       `<div class="chip ${f===FILTER?'on':''}" data-f="${f}">${f}</div>`).join('')}</div>
     <div class="grid" id="grid"></div>`;
-  el.innerHTML = html;
   document.getElementById('q').addEventListener('input', e => { SEARCH = e.target.value.toLowerCase(); fillGrid(); });
   document.getElementById('fchips').addEventListener('click', e => {
     const c = e.target.closest('.chip'); if(!c) return;
@@ -653,14 +835,13 @@ function fillGrid(){
   g.innerHTML = list.length ? list.map(h => {
     const v = wr(BY_ID[h.id]);
     return `<div class="hcard" data-hero="${h.id}">
-      <img loading="lazy" src="${img(h)}" alt="">
+      <img loading="lazy" src="${hImg(h)}" alt="">
       <div class="n">${esc(h.localized_name)}</div>
       <div class="w ${wrClass(v)}">${pct(v)}</div>
     </div>`;
   }).join('') : '<div class="load">ничего не найдено</div>';
 }
 
-/* ---------------- roles / wards / tips ---------------- */
 function renderRoles(){
   document.getElementById('p-roles').innerHTML = Object.entries(ROLES).map(([k,r]) => `
     <div class="card">
@@ -685,12 +866,11 @@ function renderWards(){
 function renderTips(){
   let html = `<div class="card"><h2>🥇 Керри</h2><ul class="tips">${CARRY_TIPS.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
   html += `<div class="card"><h2>🛡 Саппорт</h2><ul class="tips">${SUPPORT_TIPS.map(t=>`<li>${t}</li>`).join('')}</ul></div>`;
-  html += Object.entries(ROLES).map(([k,r]) => `
+  html += Object.values(ROLES).map(r => `
     <div class="card"><h2>${r.icon} ${r.name}</h2><ul class="tips">${r.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
   document.getElementById('p-tips').innerHTML = html;
 }
 
-/* ---------------- hero sheet ---------------- */
 document.addEventListener('click', e => {
   const row = e.target.closest('[data-hero]');
   if(row) openHero(+row.dataset.hero);
@@ -711,7 +891,7 @@ async function openHero(id){
 
   body.innerHTML = `
     <div class="head">
-      <img src="${img(h)}" alt="">
+      <img src="${hImg(h)}" alt="">
       <div>
         <h3>${esc(h.localized_name)}</h3>
         <div style="font-size:11.5px;color:var(--dim);margin-top:5px">${esc((h.roles||[]).join(' · '))}</div>
@@ -758,11 +938,9 @@ async function openHero(id){
   }
 }
 
-/* ---------------- boot ---------------- */
 document.getElementById('refresh').addEventListener('click', async e => {
   const b = e.currentTarget; b.classList.add('busy');
-  ['heroes','stats'].forEach(k => localStorage.removeItem('dota_'+k));
-  Object.keys(localStorage).filter(k => k.startsWith('dota_mu_')).forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith('dota_')).forEach(k => localStorage.removeItem(k));
   await boot(); b.classList.remove('busy');
 });
 
@@ -774,21 +952,21 @@ async function boot(){
       jget(`${API}/heroes`, 'heroes'),
       jget(`${API}/heroStats`, 'stats')
     ]);
-    HEROES = heroes;
-    STATS = stats;
-    BY_ID = {};
+    HEROES = heroes; STATS = stats; BY_ID = {};
     (stats||[]).forEach(s => BY_ID[s.id] = s);
-    HEROES.forEach(h => { if(BY_ID[h.id]) BY_ID[h.id].img = BY_ID[h.id].img || h.img; });
     const upd = new Date().toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
     sub.textContent = `данные OpenDota · обновлено ${upd}`;
     renderRating();
     if(TAB === 'heroes') renderHeroes();
   } catch(e){
-    sub.textContent = 'ошибка загрузки, потяни ⟳';
+    sub.textContent = 'ошибка загрузки, нажми ⟳';
     document.getElementById('p-rate').innerHTML = '<div class="err">OpenDota не ответила. Нажми ⟳ сверху.</div>';
   }
 }
+
 boot();
+setInterval(() => { if(document.visibilityState === 'visible') boot(); }, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') boot(); });
 </script>
 </body>
 </html>
