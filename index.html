@@ -1,568 +1,1418 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<title>Dota Assistant</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dota Assistant PRO</title>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
-:root{
-  --bg:#08090b; --pan:#101216; --pan2:#161a20; --line:#1f242c;
-  --acid:#c8ff3d; --txt:#e4e7ea; --dim:#6b7380; --ok:#57c98a; --bad:#e2604a;
+:root {
+    --bg:#08090b;
+    --panel:#11151a;
+    --panel2:#191e25;
+    --line:#252c35;
+    --acid:#c8ff3d;
+    --text:#e4e7ea;
+    --dim:#818a96;
+    --green:#57c98a;
+    --red:#e2604a;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font-size:14px;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  overscroll-behavior:none}
-body{padding-bottom:40px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
-header{position:sticky;top:0;z-index:30;background:rgba(8,9,11,.94);
-  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 14px 0}
-.top{display:flex;align-items:center;gap:10px;padding-bottom:10px}
-.dot{width:9px;height:9px;background:var(--acid);}
-.ttl{font-size:12px;font-weight:800;letter-spacing:3px;text-transform:uppercase}
-.sub{font-size:10px;color:var(--dim);letter-spacing:.6px;margin-top:2px}
-.rl btn{}
-.reload{margin-left:auto;width:32px;height:32px;background:var(--pan);border:1px solid var(--line);
-  color:var(--dim);font-size:14px;display:grid;place-items:center}
-.reload.busy{animation:sp .9s linear infinite;color:var(--acid)}
-@keyframes sp{to{transform:rotate(360deg)}}
-nav{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
-nav::-webkit-scrollbar{display:none}
-nav button{flex:0 0 auto;background:none;border:0;border-bottom:2px solid transparent;
-  color:var(--dim);padding:9px 13px;font-size:11.5px;font-weight:700;
-  letter-spacing:1.2px;text-transform:uppercase}
-nav button.on{color:var(--acid);border-bottom-color:var(--acid)}
-main{padding:14px}
-.hide{display:none!important}
-.search{width:100%;padding:11px 12px;background:var(--pan);border:1px solid var(--line);
-  color:var(--txt);font-size:13.5px;outline:none;margin-bottom:10px}
-.search:focus{border-color:var(--acid)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:0 0 auto;padding:6px 10px;background:var(--pan);border:1px solid var(--line);
-  color:var(--dim);font-size:11px;font-weight:700;letter-spacing:.5px}
-.chips button.on{background:var(--acid);border-color:var(--acid);color:#0a0b0d}
-.row{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--pan);
-  border:1px solid var(--line);border-bottom:0}
-.row:last-child{border-bottom:1px solid var(--line)}
-.rk{width:20px;font-size:11px;color:var(--dim);text-align:right}
-.ava{width:44px;height:25px;object-fit:cover;background:#0c0e11;border:1px solid var(--line);flex:0 0 auto}
-.nm{font-size:13px;font-weight:700;line-height:1.2}
-.rl{font-size:9.5px;color:var(--dim);margin-top:2px;letter-spacing:.3px}
-.wrap{flex:1;min-width:0}
-.track{height:3px;background:#1a1e25;margin-top:5px}
-.track i{display:block;height:100%;background:var(--ok)}
-.track.low i{background:var(--bad)}
-.pct{font-size:12.5px;font-weight:800;min-width:52px;text-align:right}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hc{background:var(--pan);border:1px solid var(--line);padding:7px}
-.hc img{width:100%;height:52px;object-fit:cover;background:#0c0e11;display:block}
-.hc .n{font-size:11px;font-weight:700;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hc .w{font-size:11px;font-weight:800;margin-top:2px}
-.win{color:var(--ok)}.lose{color:var(--bad)}.mid{color:var(--acid)}
-h2{font-size:10.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--acid);
-  margin:18px 0 8px;font-weight:800}
-h2:first-child{margin-top:2px}
-h2.plain{color:var(--dim)}
-.card{background:var(--pan);border:1px solid var(--line);padding:13px;margin-bottom:10px}
-.desc{font-size:12px;color:var(--dim);margin:-3px 0 12px;line-height:1.45}
-.tl{border-left:1px solid var(--line);margin-left:3px;padding-left:14px}
-.it{position:relative;padding-bottom:12px}
-.it:last-child{padding-bottom:0}
-.it:before{content:"";position:absolute;left:-18px;top:4px;width:6px;height:6px;background:var(--acid)}
-.tm{font-size:10px;font-weight:800;color:var(--acid);letter-spacing:.9px}
-.tx{font-size:12.5px;color:#b9c0c9;line-height:1.45;margin-top:2px}
-ul.t{margin:0;padding:0;list-style:none}
-ul.t li{font-size:12.5px;color:#b9c0c9;line-height:1.5;padding:6px 0 6px 15px;position:relative;
-  border-bottom:1px solid #191d24}
-ul.t li:last-child{border:0;padding-bottom:0}
-ul.t li:before{content:"›";position:absolute;left:0;color:var(--acid);font-weight:800}
-.back{position:fixed;inset:0;background:rgba(0,0,0,.78);opacity:0;pointer-events:none;transition:.2s;z-index:40}
-.back.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:90vh;overflow-y:auto;
-  background:var(--pan);border-top:1px solid var(--acid);transform:translateY(102%);
-  transition:transform .22s cubic-bezier(.22,1,.36,1);padding:0 14px 34px}
-.sheet.on{transform:none}
-.head{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
-.head img{width:80px;height:45px;object-fit:cover;background:#0c0e11;border:1px solid var(--line)}
-.head h3{margin:0;font-size:15px;font-weight:800;letter-spacing:.3px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
-.st{background:var(--pan2);border:1px solid var(--line);padding:9px;text-align:center}
-.st .v{font-size:15px;font-weight:900}
-.st .k{font-size:9px;color:var(--dim);margin-top:2px;letter-spacing:1px}
-.items{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
-.item{background:var(--pan2);border:1px solid var(--line);padding:5px}
-.item img{width:100%;height:38px;object-fit:contain;display:block;background:#0c0e11}
-.item .c{font-size:9px;color:var(--acid);margin-top:3px;font-weight:800}
-.item .nn{font-size:8.5px;color:var(--dim);margin-top:2px;line-height:1.15;height:20px;overflow:hidden}
-.mu{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid #191d24}
-.mu:last-child{border:0}
-.mu img{width:38px;height:21px;object-fit:cover;background:#0c0e11}
-.mu .n{flex:1;font-size:12.5px;font-weight:600}
-.mu .v{font-size:12px;font-weight:800}
-.load{text-align:center;color:var(--dim);font-size:12px;padding:22px 0}
-.err{text-align:center;color:var(--bad);font-size:12px;padding:22px 0}
-#mapWrap{background:var(--pan);border:1px solid var(--line);padding:10px}
-#map{width:100%;height:auto;display:block}
-.legend{display:flex;gap:14px;font-size:10px;color:var(--dim);padding:10px 2px 0;flex-wrap:wrap;
-  letter-spacing:.4px}
-.legend b{color:var(--acid)}
-.spot c1{}
-.tip{font-size:12px;color:#b9c0c9;background:var(--pan2);border:1px solid var(--line);
-  padding:10px;margin-top:10px;line-height:1.45;min-height:46px}
-.tip b{color:var(--acid);letter-spacing:.4px}
+
+* {
+    box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
+}
+
+body {
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:Arial,sans-serif;
+    padding-bottom:40px;
+}
+
+header {
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:#08090bf5;
+    border-bottom:1px solid var(--line);
+    padding:14px;
+}
+
+.top {
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.dot {
+    width:10px;
+    height:10px;
+    background:var(--acid);
+}
+
+.title {
+    font-size:14px;
+    font-weight:900;
+    letter-spacing:3px;
+}
+
+.subtitle {
+    font-size:10px;
+    color:var(--dim);
+    margin-top:4px;
+}
+
+.reload {
+    margin-left:auto;
+    width:35px;
+    height:35px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--acid);
+    font-size:20px;
+}
+
+nav {
+    display:flex;
+    overflow-x:auto;
+    margin-top:15px;
+    scrollbar-width:none;
+}
+
+nav button {
+    flex-shrink:0;
+    background:none;
+    border:0;
+    color:var(--dim);
+    padding:10px;
+    font-weight:bold;
+    font-size:11px;
+}
+
+nav button.active {
+    color:var(--acid);
+    border-bottom:2px solid var(--acid);
+}
+
+main {
+    padding:14px;
+}
+
+.hide {
+    display:none!important;
+}
+
+h2 {
+    color:var(--acid);
+    font-size:11px;
+    letter-spacing:2px;
+    margin:20px 0 10px;
+}
+
+.search {
+    width:100%;
+    padding:13px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:white;
+    outline:none;
+    margin-bottom:10px;
+}
+
+.chips {
+    display:flex;
+    gap:7px;
+    overflow-x:auto;
+    margin-bottom:12px;
+}
+
+.chips button {
+    flex-shrink:0;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--dim);
+    padding:8px 12px;
+}
+
+.chips button.active {
+    background:var(--acid);
+    color:black;
+}
+
+.row {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:10px;
+    margin-bottom:2px;
+    cursor:pointer;
+}
+
+.hero-img {
+    width:55px;
+    height:32px;
+    object-fit:cover;
+    background:var(--panel2);
+}
+
+.info {
+    flex:1;
+    min-width:0;
+}
+
+.name {
+    font-size:13px;
+    font-weight:bold;
+}
+
+.small {
+    font-size:10px;
+    color:var(--dim);
+    margin-top:4px;
+}
+
+.wr {
+    font-size:14px;
+    font-weight:bold;
+}
+
+.green {color:var(--green)}
+.red {color:var(--red)}
+.yellow {color:var(--acid)}
+
+.grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+}
+
+.hero-card {
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:7px;
+    cursor:pointer;
+}
+
+.hero-card img {
+    width:100%;
+    height:60px;
+    object-fit:cover;
+    background:var(--panel2);
+}
+
+.hero-card .name {
+    margin-top:6px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+}
+
+.card {
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:13px;
+    margin-bottom:10px;
+}
+
+.items {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:7px;
+}
+
+.item {
+    background:var(--panel2);
+    padding:5px;
+    border:1px solid var(--line);
+}
+
+.item img {
+    width:100%;
+    height:40px;
+    object-fit:contain;
+}
+
+.item-name {
+    font-size:9px;
+    color:var(--dim);
+    margin-top:4px;
+    text-align:center;
+}
+
+.stat-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:7px;
+}
+
+.stat {
+    background:var(--panel2);
+    padding:12px 5px;
+    text-align:center;
+}
+
+.stat strong {
+    display:block;
+    font-size:16px;
+}
+
+.stat span {
+    font-size:9px;
+    color:var(--dim);
+}
+
+.back {
+    position:fixed;
+    inset:0;
+    background:#000b;
+    z-index:20;
+    display:none;
+}
+
+.back.active {
+    display:block;
+}
+
+.sheet {
+    position:fixed;
+    bottom:0;
+    left:0;
+    right:0;
+    max-height:90vh;
+    overflow-y:auto;
+    background:var(--panel);
+    border-top:2px solid var(--acid);
+    z-index:30;
+    padding:15px;
+    transform:translateY(110%);
+    transition:.25s;
+    padding-bottom:35px;
+}
+
+.sheet.active {
+    transform:translateY(0);
+}
+
+.close {
+    background:var(--panel2);
+    border:1px solid var(--line);
+    color:var(--acid);
+    padding:8px 15px;
+    float:right;
+}
+
+.timeline {
+    border-left:2px solid var(--line);
+    padding-left:13px;
+}
+
+.timeline div {
+    padding:8px 0;
+    font-size:12px;
+    color:#b9c0c9;
+}
+
+.timeline b {
+    color:var(--acid);
+}
+
+.tip {
+    padding:12px;
+    background:var(--panel2);
+    border:1px solid var(--line);
+    font-size:12px;
+    line-height:1.5;
+}
+
+.loading {
+    text-align:center;
+    padding:30px;
+    color:var(--dim);
+}
+
+.favorite {
+    color:var(--acid);
+    cursor:pointer;
+    font-size:20px;
+}
+
+#map {
+    width:100%;
+    background:#0c1015;
+    border:1px solid var(--line);
+}
+
 </style>
 </head>
+
 <body>
 
 <header>
-  <div class="top">
+
+<div class="top">
     <div class="dot"></div>
     <div>
-      <div class="ttl">Dota Assistant</div>
-      <div class="sub mono" id="sub">loading…</div>
+        <div class="title">DOTA ASSISTANT PRO</div>
+        <div class="subtitle" id="status">Загрузка статистики...</div>
     </div>
     <button class="reload" id="reload">⟳</button>
-  </div>
-  <nav id="nav">
-    <button data-t="rate" class="on">Рейтинг</button>
-    <button data-t="heroes">Герои</button>
-    <button data-t="map">Варды</button>
-    <button data-t="roles">Позиции</button>
-  </nav>
+</div>
+
+<nav id="nav">
+    <button class="active" data-tab="rate">Рейтинг</button>
+    <button data-tab="heroes">Герои</button>
+    <button data-tab="builds">Билды</button>
+    <button data-tab="map">Варды</button>
+    <button data-tab="roles">Позиции</button>
+    <button data-tab="favorites">Избранное</button>
+</nav>
+
 </header>
 
 <main>
-  <section id="p-rate"></section>
-  <section id="p-heroes" class="hide"></section>
-  <section id="p-map" class="hide"></section>
-  <section id="p-roles" class="hide"></section>
+
+<section id="rate"></section>
+
+<section id="heroes" class="hide"></section>
+
+<section id="builds" class="hide"></section>
+
+<section id="map" class="hide"></section>
+
+<section id="roles" class="hide"></section>
+
+<section id="favorites" class="hide"></section>
+
 </main>
 
 <div class="back" id="back"></div>
-<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+
+<div class="sheet" id="sheet">
+    <div id="sheetContent"></div>
+</div>
 
 <script>
-const tg = window.Telegram && window.Telegram.WebApp;
-try { tg && tg.ready(); tg && tg.expand(); tg && tg.setHeaderColor && tg.setHeaderColor('#08090b'); } catch(e){}
+
+// TELEGRAM
+
+const tg = window.Telegram?.WebApp;
+
+if(tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#08090b');
+}
+
+// API
 
 const API = 'https://api.opendota.com/api';
-const CDN = 'https://cdn.cloudflare.steamstatic.com';
-const TTL = 6*3600*1000;
 
-const heroIcon = h => `${CDN}/apps/dota2/images/dota_react/heroes/${(h.name||'').replace('npc_dota_hero_','')}.png`;
-const itemIcon = short => `${CDN}/apps/dota2/images/dota_react/items/${short}.png`;
+const HERO_CDN =
+'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
 
-/* ---------- роли + именные билды (работают даже без API) ---------- */
-const ROLES = {
-  carry:{n:'Керри',p:'поз. 1',d:'Главный дамаг, фарм 600+ GPM, финишит игру.',
-    lt:[['0–10','Фарм лайна, 2–3 предмета на линии.'],
-        ['10–20','Manta / BKB / Blink, заходи на башни.'],
-        ['20–30','Рошан по таймеру, драки 5×5, трон.']],
-    t:['Не дерись без двух своих предметов.',
-       'Смотри карту каждые 5 секунд.',
-       'Фарми лагеря, пока команда воюет.'],
-    build:{
-      start:['item_quelling_blade','item_tango','item_branches','item_circlet'],
-      core:['item_power_treads','item_manta','item_black_king_bar','item_butterfly'],
-      late:['item_satanic','item_mkb','item_abyssal_blade','item_skadi']}},
-  mid:{n:'Мид',p:'поз. 2',d:'Контроль рун, пиковый темп, ганкает боковые линии.',
-    lt:[['0–10','Руна, денай, контроль крипов.'],
-        ['10–20','Ганк на 6–9 мин, первый большой предмет.'],
-        ['20–30','Сплитпуш, контроль Рошана.']],
-    t:['Мид — это карта, а не дуэль.','Руны каждые 2 минуты = темп.',
-       'Урон должен доставать до героя, а не до крипов.'],
-    build:{
-      start:['item_tango','item_null_talisman','item_branches','item_bottle'],
-      core:['item_bottle','item_kaya','item_black_king_bar','item_blink'],
-      late:['item_aghanims_scepter','item_sheepstick','item_octarine_core','item_linkens_sphere']}},
-  offlane:{n:'Оффлейн',p:'поз. 3',d:'Танкует, инициирует, ломает темп врага.',
-    lt:[['0–10','Стой в оффлейне, не теряй опыт, выживай 1v2.'],
-        ['10–20','Blink/Force, ганкай мид.'],
-        ['20–30','Инициируй драки, снимай башни.']],
-    t:['Ты точка входа в драку.','Выживание важнее урона.',
-       'Вход в драку должен быть неожиданным.'],
-    build:{
-      start:['item_tango','item_quelling_blade','item_branches','item_soul_ring'],
-      core:['item_phase_boots','item_blade_mail','item_blink','item_black_king_bar'],
-      late:['item_heart','item_shivas_guard','item_assault','item_lotus_orb']}},
-  support:{n:'Поддержка',p:'поз. 4–5',d:'Варды, хил, контроль карты, спасение коров.',
-    lt:[['0–10','Варды, харась кор, тяни опыт.'],
-        ['10–20','Пуллинг, хил, варды у Рошана.'],
-        ['20–30','Вижн на драки, спасай коров.']],
-    t:['Варды — это работа, а не хобби.','Не стой в фонтане.',
-       'Невидимый враг = твой провал вижна.'],
-    build:{
-      start:['item_tango','item_ward_observer','item_ward_sentry','item_urn_of_shadows'],
-      core:['item_arcane_boots','item_glimmer_cape','item_force_staff','item_guardian_greaves'],
-      late:['item_aeon_disk','item_lotus_orb','item_ghost','item_pipe']}},
-  roam:{n:'Роам',p:'поз. 4',d:'Ранние ротации, ганки, давление по всей карте.',
-    lt:[['0–5','Бери руну, ганкай мид.'],['5–15','Ротации по линиям, ищи киллы.'],
-        ['15–25','Инициируй драки, ломай башни.']],
-    t:['Ты движок темпа, не сиди на линии.','Ротация = 2–3 килла.',
-       'Варды после ротации — часть ротации.'],
-    build:{
-      start:['item_tango','item_orb_of_venom','item_branches','item_wind_lace'],
-      core:['item_arcane_boots','item_spirit_vessel','item_blink','item_force_staff'],
-      late:['item_sheepstick','item_shivas_guard','item_octarine_core','item_aeon_disk']}}
-};
+const ITEM_CDN =
+'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/';
 
-/* ---------- карта вардов ---------- */
-const SPOTS = {
-  early:[
-    {x:26,y:24,t:'Руна топ-лево. Руны каждые 2 минуты — бесплатный темп.'},
-    {x:73,y:75,t:'Руна бот-право. Контроль второй руны.'},
-    {x:40,y:19,t:'Треугольник: выход из леса врага, видишь ганги.'},
-    {x:61,y:83,t:'Лес врага снизу: видишь фарм и ротации.'}],
-  mid:[
-    {x:77,y:67,t:'Рошан: вард в яме + за спиной.'},
-    {x:50,y:50,t:'Центр: контроль мида и хайграунда.'},
-    {x:29,y:64,t:'Вход в свой лес: видишь вторжения.'}],
-  late:[
-    {x:80,y:22,t:'База Dire: трон и выход к Рошану.'},
-    {x:20,y:78,t:'База Radiant: хайграунд.'},
-    {x:77,y:67,t:'Рошан-контроль: яма + выход.'}]
-};
-const PHASES = {early:'0–10', mid:'10–25', late:'25+'};
+// DATA
 
-let HEROES=[], STATS=[], BY_ID={}, ITEMS={}, ITEM_BY_SHORT={}, ITEM_BY_ID={},
-    FILTER='Все', SEARCH='', TAB='rate', PHASE='early';
+let HEROES = [];
+let STATS = [];
+let ITEMS = {};
+let BY_ID = {};
 
-const cache = {
-  get(k){ try{ const r=JSON.parse(localStorage.getItem('d2_'+k)||'null');
-    if(r && Date.now()-r.t<TTL) return r.d; }catch(e){} return null; },
-  set(k,d){ try{ localStorage.setItem('d2_'+k, JSON.stringify({t:Date.now(),d})); }catch(e){} }
-};
-async function get(url, key){
-  if(key){ const c=cache.get(key); if(c) return c; }
-  const r = await fetch(url);
-  if(!r.ok) throw new Error(r.status);
-  const d = await r.json();
-  if(key) cache.set(key,d);
-  return d;
+let currentTab = 'rate';
+let currentFilter = 'Все';
+let search = '';
+
+let favorites = JSON.parse(
+    localStorage.getItem('dota_favorites') || '[]'
+);
+
+// CACHE
+
+async function request(url,key) {
+
+    try {
+
+        const cached = JSON.parse(
+            localStorage.getItem('dota_'+key) || 'null'
+        );
+
+        if(cached && Date.now()-cached.time < 21600000) {
+            return cached.data;
+        }
+
+    } catch(e) {}
+
+    const response = await fetch(url);
+
+    if(!response.ok) {
+        throw new Error('API error '+response.status);
+    }
+
+    const data = await response.json();
+
+    try {
+        localStorage.setItem(
+            'dota_'+key,
+            JSON.stringify({
+                time:Date.now(),
+                data:data
+            })
+        );
+    } catch(e) {}
+
+    return data;
 }
 
-const pct = v => (v*100).toFixed(1)+'%';
-const wr  = s => (s && s.pub_pick) ? s.pub_win/s.pub_pick : 0;
-const pwr = s => (s && s.pro_pick) ? s.pro_win/s.pro_pick : 0;
-const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cls = v => v>=.52?'win':(v>=.48?'mid':'lose');
-const arch = r => { r=new Set(r||[]);
-  return r.has('Support')?'support':r.has('Carry')?'carry':
-    (r.has('Initiator')||r.has('Durable'))?'offlane':
-    (r.has('Nuker')||r.has('Pusher'))?'mid':'roam'; };
+// IMAGES
 
-/* ---------- резолв предмета ---------- */
-function resolveItem(k){
-  if(ITEMS[k]) return ITEMS[k];
-  const short = String(k).replace(/^item_/,'');
-  if(ITEM_BY_SHORT[short]) return ITEM_BY_SHORT[short];
-  const byId = ITEM_BY_ID[String(k)];
-  if(byId) return byId;
-  return {dname: short.replace(/_/g,' '), short: short};
+function heroImage(hero) {
+
+    const name = hero.name.replace('npc_dota_hero_','');
+
+    return HERO_CDN+name+'.png';
+
 }
-function itemShort(i){ return i.short || String(i.img||'').split('/').pop().replace('.png','') || ''; }
 
-/* ---------- nav ---------- */
-document.getElementById('nav').addEventListener('click', e=>{
-  const b = e.target.closest('button'); if(!b) return;
-  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
-  TAB = b.dataset.t;
-  ['rate','heroes','map','roles'].forEach(p=>
-    document.getElementById('p-'+p).classList.toggle('hide', p!==TAB));
-  if(TAB==='heroes') renderHeroes();
-  if(TAB==='map') renderMap();
-  if(TAB==='roles') renderRoles();
-});
+function itemImage(item) {
 
-/* ---------- рейтинг ---------- */
-function renderRate(){
-  const sorted = HEROES.slice().sort((a,b)=>wr(BY_ID[b.id])-wr(BY_ID[a.id]));
-  const total = STATS.reduce((a,x)=>a+(x.pub_pick||0),0)||1;
-  document.getElementById('p-rate').innerHTML =
-    '<h2>Винрейт · все герои</h2>' + sorted.map((h,i)=>{
-      const s=BY_ID[h.id]||{}, v=wr(s), pk=s.pub_pick||0;
-      return `<div class="row" data-hero="${h.id}">
-        <div class="rk mono">${i+1}</div>
-        <img class="ava" loading="lazy" src="${heroIcon(h)}" onerror="this.style.opacity=.25" alt="">
-        <div class="wrap">
-          <div class="nm">${esc(h.localized_name)}</div>
-          <div class="rl">${esc((h.roles||[]).join(' · '))} · pick ${(pk/total*100).toFixed(1)}%</div>
-          <div class="track ${v>=.5?'':'low'}"><i style="width:${Math.min(100,v*190)}%"></i></div>
+    let name = item.replace(/^item_/,'');
+    return ITEM_CDN+name+'.png';
+
+}
+
+function imageFallback(img) {
+
+    img.onerror = null;
+
+    img.style.opacity = '0.15';
+    img.style.background = '#252c35';
+
+}
+
+// HELPERS
+
+function winrate(stat) {
+
+    if(!stat || !stat.pub_pick) return 0;
+
+    return stat.pub_win/stat.pub_pick;
+
+}
+
+function percent(value) {
+
+    return (value*100).toFixed(1)+'%';
+
+}
+
+function color(value) {
+
+    if(value >= 0.52) return 'green';
+
+    if(value >= 0.48) return 'yellow';
+
+    return 'red';
+
+}
+
+function getHero(id) {
+
+    return HEROES.find(h=>h.id===id);
+
+}
+
+// NAVIGATION
+
+document.getElementById('nav').onclick = e => {
+
+    const button = e.target.closest('button');
+
+    if(!button) return;
+
+    currentTab = button.dataset.tab;
+
+    document.querySelectorAll('nav button').forEach(b=>{
+        b.classList.toggle('active',b===button);
+    });
+
+    document.querySelectorAll('main section').forEach(s=>{
+        s.classList.toggle('hide',s.id!==currentTab);
+    });
+
+    renderCurrent();
+
+};
+
+function renderCurrent() {
+
+    if(currentTab==='rate') renderRate();
+
+    if(currentTab==='heroes') renderHeroes();
+
+    if(currentTab==='builds') renderBuilds();
+
+    if(currentTab==='map') renderMap();
+
+    if(currentTab==='roles') renderRoles();
+
+    if(currentTab==='favorites') renderFavorites();
+
+}
+
+// RATING
+
+function renderRate() {
+
+    const sorted = HEROES.slice().sort(
+        (a,b)=>winrate(BY_ID[b.id])-winrate(BY_ID[a.id])
+    );
+
+    document.getElementById('rate').innerHTML = `
+
+        <h2>ТОП ГЕРОЕВ ПО ВИНРЕЙТУ</h2>
+
+        ${sorted.map((hero,index)=>{
+
+            const stat = BY_ID[hero.id] || {};
+            const wr = winrate(stat);
+
+            return `
+
+            <div class="row" data-hero="${hero.id}">
+
+                <div>${index+1}</div>
+
+                <img class="hero-img"
+                     src="${heroImage(hero)}"
+                     onerror="imageFallback(this)">
+
+                <div class="info">
+
+                    <div class="name">
+                        ${hero.localized_name}
+                    </div>
+
+                    <div class="small">
+                        ${hero.roles.join(' · ')}
+                    </div>
+
+                </div>
+
+                <div class="wr ${color(wr)}">
+                    ${percent(wr)}
+                </div>
+
+            </div>
+
+            `;
+
+        }).join('')}
+
+    `;
+
+}
+
+// HEROES
+
+function renderHeroes() {
+
+    document.getElementById('heroes').innerHTML = `
+
+        <input
+            class="search"
+            id="heroSearch"
+            placeholder="Найти героя..."
+        >
+
+        <div class="chips" id="filters">
+
+            ${['Все','Carry','Nuker','Support','Durable',
+            'Initiator','Escape','Disabler','Pusher'].map(f=>`
+
+                <button data-filter="${f}"
+                class="${f===currentFilter?'active':''}">
+                    ${f}
+                </button>
+
+            `).join('')}
+
         </div>
-        <div class="pct mono ${cls(v)}">${pct(v)}</div>
-      </div>`;
-    }).join('');
+
+        <div class="grid" id="heroGrid"></div>
+
+    `;
+
+    document.getElementById('heroSearch').value = search;
+
+    document.getElementById('heroSearch').oninput = e=>{
+        search = e.target.value.toLowerCase();
+        fillHeroes();
+    };
+
+    document.getElementById('filters').onclick = e=>{
+
+        const b = e.target.closest('button');
+
+        if(!b) return;
+
+        currentFilter = b.dataset.filter;
+
+        document.querySelectorAll('#filters button').forEach(x=>{
+            x.classList.toggle('active',x===b);
+        });
+
+        fillHeroes();
+
+    };
+
+    fillHeroes();
+
 }
 
-/* ---------- герои ---------- */
-const FILTS=['Все','Carry','Mid','Support','Initiator','Durable','Nuker','Pusher','Escape','Disabler'];
-function renderHeroes(){
-  document.getElementById('p-heroes').innerHTML =
-    `<input class="search" id="q" placeholder="Поиск героя…" value="${esc(SEARCH)}">
-     <div class="chips" id="fc">${FILTS.map(f=>
-       `<button data-f="${f}" class="${f===FILTER?'on':''}">${f}</button>`).join('')}</div>
-     <div class="grid" id="gr"></div>`;
-  document.getElementById('q').addEventListener('input',e=>{SEARCH=e.target.value.toLowerCase();fillGrid();});
-  document.getElementById('fc').addEventListener('click',e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    FILTER=b.dataset.f;
-    document.querySelectorAll('#fc button').forEach(x=>x.classList.toggle('on',x===b));
-    fillGrid();
-  });
-  fillGrid();
-}
-function fillGrid(){
-  const list = HEROES.filter(h=>{
-    if(SEARCH && !h.localized_name.toLowerCase().includes(SEARCH)) return false;
-    if(FILTER==='Все') return true;
-    const r=new Set(h.roles||[]);
-    if(FILTER==='Mid') return (r.has('Nuker')||r.has('Pusher'))&&!r.has('Carry')&&!r.has('Support');
-    return r.has(FILTER);
-  });
-  const g=document.getElementById('gr'); if(!g) return;
-  g.innerHTML = list.length ? list.map(h=>{
-    const v=wr(BY_ID[h.id]);
-    return `<div class="hc" data-hero="${h.id}">
-      <img loading="lazy" src="${heroIcon(h)}" onerror="this.style.opacity=.25" alt="">
-      <div class="n">${esc(h.localized_name)}</div>
-      <div class="w mono ${cls(v)}">${pct(v)}</div>
-    </div>`;
-  }).join('') : '<div class="load">ничего не найдено</div>';
-}
+function fillHeroes() {
 
-/* ---------- карта ---------- */
-function renderMap(){
-  document.getElementById('p-map').innerHTML =
-   `<h2>Где ставить варды</h2>
-    <div class="chips" id="ph">${Object.keys(PHASES).map(p=>
-      `<button data-p="${p}" class="${p===PHASE?'on':''}">${PHASES[p]}</button>`).join('')}</div>
-    <div id="mapWrap">
-      <svg id="map" viewBox="0 0 100 100">
-        <rect x="0" y="0" width="100" height="100" fill="#0b0d11"/>
-        <rect x="2" y="2" width="96" height="96" fill="none" stroke="#1a1f26"/>
-        <path d="M50 50 L92 92" stroke="#16242c" stroke-width="9" stroke-linecap="round"/>
-        <path d="M50 50 L8 8" stroke="#16242c" stroke-width="9" stroke-linecap="round"/>
-        <path d="M22 80 L9 34 L10 10 L50 8 L80 20" fill="none" stroke="#1d222a" stroke-width="2.6"/>
-        <path d="M22 80 L50 92 L90 88 L92 46 L80 20" fill="none" stroke="#1d222a" stroke-width="2.6"/>
-        <path d="M22 80 L80 20" fill="none" stroke="#1d222a" stroke-width="2.6"/>
-        <circle cx="22" cy="80" r="12" fill="#0f1d19" stroke="#2f5f4f" stroke-width="1"/>
-        <circle cx="80" cy="20" r="12" fill="#1d0f0d" stroke="#7a3325" stroke-width="1"/>
-        <text x="22" y="82.5" font-size="3.6" fill="#3d7d63" text-anchor="middle"
-              font-family="sans-serif" font-weight="700">RADIANT</text>
-        <text x="80" y="22.5" font-size="3.6" fill="#a3412c" text-anchor="middle"
-              font-family="sans-serif" font-weight="700">DIRE</text>
-        <circle cx="77" cy="67" r="5.5" fill="none" stroke="#c8ff3d" stroke-width=".7" stroke-dasharray="1.8 1.2"/>
-        <text x="77" y="59" font-size="3.2" fill="#c8ff3d" text-anchor="middle"
-              font-family="sans-serif" font-weight="700">ROSHAN</text>
-        <g id="spots"></g>
-      </svg>
-      <div class="legend"><span><b>●</b> вард</span><span><b>—</b> линия</span>
-        <span><b>▬</b> река</span><span>тапни точку</span></div>
-      <div class="tip" id="tip">Тапни точку на карте — покажу, зачем там вард.</div>
-    </div>`;
-  document.getElementById('ph').addEventListener('click',e=>{
-    const b=e.target.closest('button'); if(!b) return;
-    PHASE=b.dataset.p;
-    document.querySelectorAll('#ph button').forEach(x=>x.classList.toggle('on',x===b));
-    drawSpots();
-  });
-  drawSpots();
-}
-function drawSpots(){
-  const g=document.getElementById('spots'); if(!g) return;
-  g.innerHTML = SPOTS[PHASE].map((s,i)=>
-    `<g class="spot" data-i="${i}" style="cursor:pointer">
-      <circle cx="${s.x}" cy="${s.y}" r="3.4" fill="#c8ff3d" opacity=".2"/>
-      <circle cx="${s.x}" cy="${s.y}" r="1.6" fill="#c8ff3d" stroke="#0b0d11" stroke-width=".5"/>
-      <text x="${s.x}" y="${s.y-4.6}" font-size="3.4" fill="#c8ff3d" text-anchor="middle"
-            font-family="sans-serif" font-weight="700">${i+1}</text>
-    </g>`).join('');
-  g.querySelectorAll('.spot').forEach(el=>{
-    el.addEventListener('click',()=>{
-      const s=SPOTS[PHASE][+el.dataset.i];
-      document.getElementById('tip').innerHTML =
-        `<b>ТОЧКА ${+el.dataset.i+1} · ${PHASES[PHASE]} МИН</b><br>${s.t}`;
+    const list = HEROES.filter(hero=>{
+
+        if(search &&
+        !hero.localized_name.toLowerCase().includes(search)) {
+            return false;
+        }
+
+        if(currentFilter==='Все') return true;
+
+        return hero.roles.includes(currentFilter);
+
     });
-  });
+
+    document.getElementById('heroGrid').innerHTML = list.map(hero=>{
+
+        const wr = winrate(BY_ID[hero.id]);
+
+        return `
+
+            <div class="hero-card" data-hero="${hero.id}">
+
+                <img src="${heroImage(hero)}"
+                loading="lazy"
+                onerror="imageFallback(this)">
+
+                <div class="name">
+                    ${hero.localized_name}
+                </div>
+
+                <div class="wr ${color(wr)}">
+                    ${percent(wr)}
+                </div>
+
+            </div>
+
+        `;
+
+    }).join('');
+
 }
 
-/* ---------- позиции ---------- */
-function renderRoles(){
-  document.getElementById('p-roles').innerHTML =
-    Object.values(ROLES).map(r=>`
-    <div class="card">
-      <h2>${r.n} · ${r.p}</h2>
-      <div class="desc">${r.d}</div>
-      <div class="tl">${r.lt.map(([t,x])=>
-        `<div class="it"><div class="tm mono">${t} МИН</div><div class="tx">${x}</div></div>`).join('')}</div>
-    </div>
-    <div class="card">
-      <h2 class="plain">Советы · ${r.n}</h2>
-      <ul class="t">${r.t.map(x=>`<li>${x}</li>`).join('')}</ul>
-    </div>`).join('');
+// BUILDS
+
+function renderBuilds() {
+
+    document.getElementById('builds').innerHTML = `
+
+        <h2>ПОПУЛЯРНЫЕ СБОРКИ</h2>
+
+        <div class="tip">
+            Выбери героя, чтобы посмотреть популярные предметы
+            из статистики матчей OpenDota.
+        </div>
+
+        <input class="search"
+        id="buildSearch"
+        placeholder="Поиск героя...">
+
+        <div class="grid" id="buildGrid"></div>
+
+    `;
+
+    document.getElementById('buildSearch').oninput = e=>{
+
+        const q=e.target.value.toLowerCase();
+
+        document.getElementById('buildGrid').innerHTML =
+            HEROES.filter(h=>
+                h.localized_name.toLowerCase().includes(q)
+            ).map(h=>`
+
+                <div class="hero-card" data-build="${h.id}">
+
+                    <img src="${heroImage(h)}"
+                    onerror="imageFallback(this)">
+
+                    <div class="name">${h.localized_name}</div>
+
+                </div>
+
+            `).join('');
+
+    };
+
+    document.getElementById('buildGrid').innerHTML =
+        HEROES.map(h=>`
+
+            <div class="hero-card" data-build="${h.id}">
+
+                <img src="${heroImage(h)}"
+                onerror="imageFallback(this)">
+
+                <div class="name">${h.localized_name}</div>
+
+            </div>
+
+        `).join('');
+
 }
 
-/* ---------- шторка героя ---------- */
+// BUILD DETAILS
+
+async function loadBuild(id) {
+
+    const hero = getHero(id);
+
+    if(!hero) return;
+
+    const sheet = document.getElementById('sheet');
+
+    const body = document.getElementById('sheetContent');
+
+    document.getElementById('back').classList.add('active');
+
+    sheet.classList.add('active');
+
+    body.innerHTML = `
+
+        <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
+
+        <h2>СБОРКА · ${hero.localized_name}</h2>
+
+        <div class="loading">Загружаю статистику предметов...</div>
+
+    `;
+
+    try {
+
+        const data = await request(
+            API+'/heroes/'+id+'/itemPopularity',
+            'build_'+id
+        );
+
+        const stages = [
+
+            ['start_game_items','СТАРТОВЫЕ ПРЕДМЕТЫ'],
+
+            ['early_game_items','РАННЯЯ ИГРА'],
+
+            ['mid_game_items','МИДГЕЙМ'],
+
+            ['late_game_items','ЛЕЙТ']
+
+        ];
+
+        let html = `
+
+            <button class="close" onclick="closeSheet()">
+                ЗАКРЫТЬ
+            </button>
+
+            <h2>${hero.localized_name}</h2>
+
+        `;
+
+        stages.forEach(([key,title])=>{
+
+            const items = Object.entries(data[key] || {})
+                .sort((a,b)=>b[1]-a[1])
+                .slice(0,8);
+
+            if(!items.length) return;
+
+            html += `<h2>${title}</h2><div class="items">`;
+
+            items.forEach(([name,count])=>{
+
+                const item = ITEMS[name];
+
+                const short = item?.img
+                    ? item.img.split('/').pop().replace('.png','')
+                    : name.replace('item_','');
+
+                const itemName = item?.dname || name.replace('item_','').replace(/_/g,' ');
+
+                html += `
+
+                    <div class="item">
+
+                        <img src="${itemImage(short)}"
+                        onerror="imageFallback(this)">
+
+                        <div class="item-name">
+                            ${itemName}
+                        </div>
+
+                        <div class="small">
+                            ${count} покупок
+                        </div>
+
+                    </div>
+
+                `;
+
+            });
+
+            html += '</div>';
+
+        });
+
+        body.innerHTML = html;
+
+    } catch(e) {
+
+        body.innerHTML = `
+            <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
+            <div class="loading">Не удалось загрузить сборку.</div>
+        `;
+
+    }
+
+}
+
+// HERO DETAILS
+
+async function openHero(id) {
+
+    const hero = getHero(id);
+
+    if(!hero) return;
+
+    const stat = BY_ID[id] || {};
+
+    const wr = winrate(stat);
+
+    const body = document.getElementById('sheetContent');
+
+    document.getElementById('back').classList.add('active');
+
+    document.getElementById('sheet').classList.add('active');
+
+    body.innerHTML = `
+
+        <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
+
+        <h2>${hero.localized_name}</h2>
+
+        <img src="${heroImage(hero)}"
+        style="width:100%;height:110px;object-fit:contain"
+        onerror="imageFallback(this)">
+
+        <div class="stat-grid">
+
+            <div class="stat">
+                <strong class="${color(wr)}">${percent(wr)}</strong>
+                <span>ВИНРЕЙТ</span>
+            </div>
+
+            <div class="stat">
+                <strong>${stat.pub_pick || 0}</strong>
+                <span>ПИКИ</span>
+            </div>
+
+            <div class="stat">
+                <strong>${hero.roles.length}</strong>
+                <span>РОЛИ</span>
+            </div>
+
+        </div>
+
+        <h2>РОЛИ</h2>
+
+        <div class="tip">${hero.roles.join(' · ')}</div>
+
+        <h2>ПОПУЛЯРНЫЕ ПРЕДМЕТЫ</h2>
+
+        <button class="reload"
+        onclick="loadBuild(${id})">
+            ПОСМОТРЕТЬ БИЛД →
+        </button>
+
+        <h2>ИЗБРАННОЕ</h2>
+
+        <button class="reload"
+        onclick="toggleFavorite(${id});openHero(${id})">
+
+            ${favorites.includes(id)
+                ? '★ УБРАТЬ ИЗ ИЗБРАННОГО'
+                : '☆ ДОБАВИТЬ В ИЗБРАННОЕ'}
+
+        </button>
+
+        <h2>МАТЧАПЫ</h2>
+
+        <div id="matchups" class="loading">
+            Загружаю контрпики...
+        </div>
+
+    `;
+
+    loadMatchups(id);
+
+}
+
+// MATCHUPS
+
+async function loadMatchups(id) {
+
+    try {
+
+        const data = await request(
+            API+'/heroes/'+id+'/matchups',
+            'matchups_'+id
+        );
+
+        const rows = data
+            .filter(x=>x.games_played>=20)
+            .map(x=>({
+
+                hero:getHero(x.hero_id),
+
+                rate:x.wins/x.games_played
+
+            }))
+            .filter(x=>x.hero);
+
+        const worst = rows.slice()
+            .sort((a,b)=>a.rate-b.rate)
+            .slice(0,5);
+
+        const best = rows.slice()
+            .sort((a,b)=>b.rate-a.rate)
+            .slice(0,5);
+
+        function list(items) {
+
+            return items.map(x=>`
+
+                <div class="row">
+
+                    <img class="hero-img"
+                    src="${heroImage(x.hero)}"
+                    onerror="imageFallback(this)">
+
+                    <div class="info">
+                        <div class="name">
+                            ${x.hero.localized_name}
+                        </div>
+                    </div>
+
+                    <div class="wr ${color(x.rate)}">
+                        ${percent(x.rate)}
+                    </div>
+
+                </div>
+
+            `).join('');
+
+        }
+
+        const el=document.getElementById('matchups');
+
+        if(el) el.innerHTML = `
+
+            <h2>СЛОЖНЫЕ МАТЧАПЫ</h2>
+            ${list(worst)}
+
+            <h2>УДОБНЫЕ МАТЧАПЫ</h2>
+            ${list(best)}
+
+        `;
+
+    } catch(e) {
+
+        const el=document.getElementById('matchups');
+
+        if(el) el.innerHTML='Статистика матчапов недоступна';
+
+    }
+
+}
+
+// FAVORITES
+
+function toggleFavorite(id) {
+
+    if(favorites.includes(id)) {
+
+        favorites=favorites.filter(x=>x!==id);
+
+    } else {
+
+        favorites.push(id);
+
+    }
+
+    localStorage.setItem(
+        'dota_favorites',
+        JSON.stringify(favorites)
+    );
+
+}
+
+function renderFavorites() {
+
+    const list=HEROES.filter(h=>favorites.includes(h.id));
+
+    document.getElementById('favorites').innerHTML = `
+
+        <h2>ИЗБРАННЫЕ ГЕРОИ</h2>
+
+        <div class="grid">
+
+        ${list.map(h=>`
+
+            <div class="hero-card" data-hero="${h.id}">
+
+                <img src="${heroImage(h)}"
+                onerror="imageFallback(this)">
+
+                <div class="name">${h.localized_name}</div>
+
+                <div class="favorite">★</div>
+
+            </div>
+
+        `).join('')}
+
+        </div>
+
+        ${list.length?'':'<div class="loading">Пока нет избранных героев</div>'}
+
+    `;
+
+}
+
+// MAP
+
+function renderMap() {
+
+    document.getElementById('map').innerHTML = `
+
+        <h2>КАРТА ВАРДОВ</h2>
+
+        <div class="chips" id="mapFilters">
+
+            <button data-phase="early" class="active">0–10 МИН</button>
+
+            <button data-phase="mid">10–25 МИН</button>
+
+            <button data-phase="late">25+ МИН</button>
+
+        </div>
+
+        <svg id="mapSvg" viewBox="0 0 100 100">
+
+            <rect width="100" height="100" fill="#101820"/>
+
+            <path d="M5 95 L95 5"
+            stroke="#254b62" stroke-width="9"/>
+
+            <path d="M5 5 L95 95"
+            stroke="#252c35" stroke-width="3"/>
+
+            <circle cx="20" cy="80" r="12"
+            fill="#143d2b"/>
+
+            <circle cx="80" cy="20" r="12"
+            fill="#54251d"/>
+
+            <text x="20" y="82"
+            text-anchor="middle" fill="white" font-size="4">
+                RADIANT
+            </text>
+
+            <text x="80" y="22"
+            text-anchor="middle" fill="white" font-size="4">
+                DIRE
+            </text>
+
+            <g id="mapSpots"></g>
+
+        </svg>
+
+        <div class="tip" id="mapTip">
+            Выбери точку на карте.
+        </div>
+
+    `;
+
+    const spots={
+
+        early:[
+            [25,25,'Контроль верхней руны и обзор реки.'],
+            [70,75,'Контроль нижней руны.'],
+            [40,20,'Обзор подходов к лесу.']
+        ],
+
+        mid:[
+            [77,67,'Контроль подходов к Рошану.'],
+            [50,50,'Обзор центральной части карты.'],
+            [25,65,'Защита своего леса.']
+        ],
+
+        late:[
+            [80,22,'Обзор территории Dire.'],
+            [20,80,'Защита территории Radiant.'],
+            [77,67,'Контроль Рошана.']
+        ]
+
+    };
+
+    function draw(phase) {
+
+        const group=document.getElementById('mapSpots');
+
+        group.innerHTML=spots[phase].map((s,i)=>`
+
+            <g data-i="${i}" style="cursor:pointer">
+
+                <circle cx="${s[0]}" cy="${s[1]}"
+                r="3" fill="#c8ff3d"/>
+
+                <text x="${s[0]}" y="${s[1]-5}"
+                fill="#c8ff3d"
+                font-size="4"
+                text-anchor="middle">${i+1}</text>
+
+            </g>
+
+        `).join('');
+
+        group.querySelectorAll('g').forEach(el=>{
+
+            el.onclick=()=>{
+
+                const s=spots[phase][+el.dataset.i];
+
+                document.getElementById('mapTip').textContent=s[2];
+
+            };
+
+        });
+
+    }
+
+    draw('early');
+
+    document.getElementById('mapFilters').onclick=e=>{
+
+        const b=e.target.closest('button');
+
+        if(!b) return;
+
+        document.querySelectorAll('#mapFilters button').forEach(x=>{
+            x.classList.toggle('active',x===b);
+        });
+
+        draw(b.dataset.phase);
+
+    };
+
+}
+
+// ROLES
+
+function renderRoles() {
+
+    const roles=[
+
+        {
+            name:'КЕРРИ · POS 1',
+            desc:'Основной источник урона команды.',
+            tips:[
+                'Стабильно фарми.',
+                'Следи за миникартой.',
+                'Покупай защитные предметы по ситуации.',
+                'Выбирай правильные моменты для драки.'
+            ]
+        },
+
+        {
+            name:'МИД · POS 2',
+            desc:'Контроль темпа игры.',
+            tips:[
+                'Следи за рунами.',
+                'Помогай боковым линиям.',
+                'Контролируй центральную линию.',
+                'Не забывай про фарм.'
+            ]
+        },
+
+        {
+            name:'ОФФЛЕЙН · POS 3',
+            desc:'Инициация и создание пространства.',
+            tips:[
+                'Создавай давление.',
+                'Помогай команде начинать драки.',
+                'Контролируй вражеского керри.',
+                'Не забывай про обзор.'
+            ]
+        },
+
+        {
+            name:'САППОРТ · POS 4',
+            desc:'Ротации и помощь команде.',
+            tips:[
+                'Помогай миду.',
+                'Контролируй руны.',
+                'Создавай пространство.',
+                'Помогай с обзором.'
+            ]
+        },
+
+        {
+            name:'ХАРД САППОРТ · POS 5',
+            desc:'Защита керри и командная поддержка.',
+            tips:[
+                'Помогай керри на линии.',
+                'Следи за вардами.',
+                'Покупай командные предметы.',
+                'Сохраняй позицию в драках.'
+            ]
+        }
+
+    ];
+
+    document.getElementById('roles').innerHTML =
+        roles.map(r=>`
+
+            <div class="card">
+
+                <h2>${r.name}</h2>
+
+                <div class="small">${r.desc}</div>
+
+                ${r.tips.map(t=>`
+
+                    <div class="tip" style="margin-top:7px">
+                        › ${t}
+                    </div>
+
+                `).join('')}
+
+            </div>
+
+        `).join('');
+
+}
+
+// CLOSE
+
+function closeSheet() {
+
+    document.getElementById('sheet').classList.remove('active');
+
+    document.getElementById('back').classList.remove('active');
+
+}
+
+document.getElementById('back').onclick=closeSheet;
+
+// CLICK HANDLER
+
 document.addEventListener('click',e=>{
-  const r=e.target.closest('[data-hero]'); if(r) openHero(+r.dataset.hero);
+
+    const hero=e.target.closest('[data-hero]');
+
+    const build=e.target.closest('[data-build]');
+
+    if(hero) openHero(+hero.dataset.hero);
+
+    if(build) loadBuild(+build.dataset.build);
+
 });
-document.getElementById('back').addEventListener('click',closeSheet);
-function closeSheet(){
-  document.getElementById('sheet').classList.remove('on');
-  document.getElementById('back').classList.remove('on');
+
+// LOAD DATA
+
+async function boot() {
+
+    document.getElementById('status').textContent='Загрузка...';
+
+    try {
+
+        const [heroes,stats,items]=await Promise.all([
+
+            request(API+'/heroes','heroes'),
+
+            request(API+'/heroStats','stats'),
+
+            request(API+'/constants/items','items')
+
+        ]);
+
+        HEROES=heroes;
+
+        STATS=stats;
+
+        ITEMS=items;
+
+        BY_ID={};
+
+        STATS.forEach(s=>BY_ID[s.id]=s);
+
+        document.getElementById('status').textContent=
+            'OPENDOTA · '+new Date().toLocaleTimeString('ru-RU');
+
+        renderCurrent();
+
+    } catch(e) {
+
+        document.getElementById('status').textContent='ОШИБКА СЕТИ';
+
+        document.getElementById('rate').innerHTML=`
+
+            <div class="loading">
+                Не удалось загрузить данные OpenDota.
+                <br><br>
+                Проверь интернет и нажми обновить.
+            </div>
+
+        `;
+
+    }
+
 }
 
-function itemCards(keys, counts){
-  return keys.map(k=>{
-    const it = resolveItem(k);
-    const short = itemShort(it) || String(k).replace(/^item_/,'');
-    const c = counts && counts[k] != null ? counts[k] : null;
-    return `<div class="item">
-      <img src="${itemIcon(short)}" alt="" loading="lazy"
-           onerror="this.src='${itemIcon(short.replace(/_/g,''))}';this.onerror=function(){this.style.opacity=.15}">
-      ${c!=null?`<div class="c mono">${c}</div>`:''}
-      <div class="nn">${esc(it.dname||short.replace(/_/g,' '))}</div>
-    </div>`;
-  }).join('');
-}
+// REFRESH
 
-async function openHero(id){
-  const h = HEROES.find(x=>x.id===id); if(!h) return;
-  const s = BY_ID[id]||{}, a = ROLES[arch(h.roles)];
-  const v = wr(s), pv = pwr(s);
-  const sheet=document.getElementById('sheet'), body=document.getElementById('sheetBody');
+document.getElementById('reload').onclick=()=>{
 
-  body.innerHTML = `
-    <div class="head">
-      <img src="${heroIcon(h)}" onerror="this.style.opacity=.25" alt="">
-      <div>
-        <h3>${esc(h.localized_name)}</h3>
-        <div class="rl" style="margin-top:4px">${esc((h.roles||[]).join(' · '))}</div>
-        <div class="rl" style="margin-top:3px;color:var(--acid)">${a.n} · ${a.p}</div>
-      </div>
-    </div>
-    <div class="stats">
-      <div class="st"><div class="v mono ${cls(v)}">${pct(v)}</div><div class="k">ПАБ WR</div></div>
-      <div class="st"><div class="v mono ${cls(pv)}">${pv?pct(pv):'—'}</div><div class="k">ПРО WR</div></div>
-      <div class="st"><div class="v mono">${(s.pub_pick||0).toLocaleString('ru')}</div><div class="k">ПИКОВ</div></div>
-    </div>
-    <h2>Что покупать</h2>
-    <div class="card" style="margin-bottom:10px">
-      <h2 class="plain" style="margin-top:0">Старт</h2>
-      <div class="items">${itemCards(a.build.start)}</div>
-      <h2 class="plain">Кор</h2>
-      <div class="items">${itemCards(a.build.core)}</div>
-      <h2 class="plain">Лейт / ситуативно</h2>
-      <div class="items">${itemCards(a.build.late)}</div>
-    </div>
-    <h2>Популярное у игроков</h2>
-    <div id="items"><div class="load">собираю статистику…</div></div>
-    <h2>Тайминги</h2>
-    <div class="tl">${a.lt.map(([t,x])=>
-      `<div class="it"><div class="tm mono">${t} МИН</div><div class="tx">${x}</div></div>`).join('')}</div>
-    <h2>Советы</h2>
-    <ul class="t">${a.t.map(x=>`<li>${x}</li>`).join('')}</ul>
-    <h2>Матчапы</h2>
-    <div id="mu"><div class="load">считаю контрпики…</div></div>`;
+    Object.keys(localStorage)
+        .filter(k=>k.startsWith('dota_'))
+        .forEach(k=>localStorage.removeItem(k));
 
-  document.getElementById('back').classList.add('on');
-  sheet.classList.add('on');
-  sheet.scrollTop = 0;
+    boot();
 
-  loadItems(id);
-  loadMatchups(id);
-}
-
-const BUILD_LABEL = {
-  start_game_items:'Старт', early_game_items:'Ранняя игра',
-  mid_game_items:'Мидгейм', late_game_items:'Лейт'
 };
 
-async function loadItems(id){
-  const el = document.getElementById('items'); if(!el) return;
-  try{
-    const pop = await get(`${API}/heroes/${id}/itemPopularity`, 'ip_'+id);
-    let out = '';
-    for(const key of Object.keys(BUILD_LABEL)){
-      const raw = pop[key] || {};
-      const top = Object.entries(raw).sort((a,b)=>b[1]-a[1]).slice(0,8);
-      if(!top.length) continue;
-      const counts = {};
-      top.forEach(([k,c])=>{ counts[k]=c; });
-      out += `<h2 class="plain">${BUILD_LABEL[key]}</h2>
-        <div class="items">${itemCards(top.map(([k])=>k), counts)}</div>`;
-    }
-    el.innerHTML = out || '<div class="load">нет данных по предметам</div>';
-  }catch(e){ el.innerHTML='<div class="err">статистика недоступна</div>'; }
-}
+// START
 
-async function loadMatchups(id){
-  const el = document.getElementById('mu'); if(!el) return;
-  try{
-    const m = await get(`${API}/heroes/${id}/matchups`, 'mu_'+id);
-    const rows = (m||[]).filter(x=>(x.games_played||0)>=20).map(x=>{
-      const o = BY_ID[x.hero_id] || {};
-      return {name:o.localized_name||'?', hero:o, rate:x.wins/x.games_played};
-    });
-    const bad  = rows.slice().sort((a,b)=>a.rate-b.rate).slice(0,5);
-    const good = rows.slice().sort((a,b)=>b.rate-a.rate).slice(0,5);
-    const line=(x,i)=>`<div class="mu">
-      <div class="rk mono">${i+1}</div>
-      <img src="${x.hero.name?heroIcon(x.hero):''}" onerror="this.style.opacity=.2" alt="">
-      <div class="n">${esc(x.name)}</div>
-      <div class="v mono ${cls(x.rate)}">${pct(x.rate)}</div>
-    </div>`;
-    el.innerHTML = `<div class="rl" style="margin:4px 0 6px">Хуже всего против:</div>
-      ${bad.map(line).join('')}
-      <div class="rl" style="margin:14px 0 6px">Лучше всего против:</div>
-      ${good.map(line).join('')}`;
-  }catch(e){ el.innerHTML='<div class="err">матчапы недоступны</div>'; }
-}
-
-/* ---------- загрузка ---------- */
-document.getElementById('reload').addEventListener('click', async e=>{
-  const b=e.currentTarget; b.classList.add('busy');
-  Object.keys(localStorage).filter(k=>k.startsWith('d2_')).forEach(k=>localStorage.removeItem(k));
-  await boot(); b.classList.remove('busy');
-});
-
-async function boot(){
-  const sub = document.getElementById('sub');
-  try{
-    sub.textContent = 'loading…';
-    const [heroes, stats, items] = await Promise.all([
-      get(`${API}/heroes`, 'heroes'),
-      get(`${API}/heroStats`, 'stats'),
-      get(`${API}/constants/items`, 'items')
-    ]);
-    HEROES = heroes; STATS = stats; ITEMS = items || {};
-    ITEM_BY_SHORT = {}; ITEM_BY_ID = {};
-    for(const [key,it] of Object.entries(ITEMS)){
-      const short = String(it.img||'').split('/').pop().replace('.png','');
-      it.short = short;
-      ITEM_BY_SHORT[short] = it;
-      ITEM_BY_SHORT[key.replace(/^item_/,'')] = it;
-      if(it.id != null) ITEM_BY_ID[String(it.id)] = it;
-    }
-    BY_ID = {};
-    STATS.forEach(s=>BY_ID[s.id]=s);
-    const t = new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-    sub.textContent = 'opendota · ' + t;
-    renderRate();
-    if(TAB==='heroes') renderHeroes();
-  }catch(e){
-    sub.textContent = 'network error';
-    document.getElementById('p-rate').innerHTML =
-      '<div class="err">OpenDota не ответила. Нажми ⟳.</div>';
-  }
-}
 boot();
-setInterval(()=>{ if(document.visibilityState==='visible') boot(); }, 10*60*1000);
-document.addEventListener('visibilitychange', ()=>{
-  if(document.visibilityState==='visible') boot();
-});
+
 </script>
+
 </body>
 </html>
