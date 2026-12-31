@@ -258,6 +258,7 @@ border:1px solid var(--line);
 padding:10px;
 text-align:center;
 border-radius:4px;
+min-width:0;
 }
 
 .item-card img{
@@ -266,6 +267,19 @@ height:64px;
 object-fit:contain;
 display:block;
 margin:0 auto 8px;
+}
+
+.item-image-placeholder{
+width:64px;
+height:64px;
+margin:0 auto 8px;
+display:flex;
+align-items:center;
+justify-content:center;
+background:#302a24;
+border:1px solid #51483d;
+color:var(--gold);
+font-size:11px;
 }
 
 .item-card strong{
@@ -552,8 +566,6 @@ gap:8px;
 
 </main>
 
-<!-- ОКНО ГЕРОЯ -->
-
 <div id="heroModal" class="modal hidden">
 
 <div class="modal-box">
@@ -583,15 +595,15 @@ const $=id=>document.getElementById(id);
 const tg=window.Telegram?.WebApp;
 
 if(tg){
-tg.ready();
-tg.expand();
+    tg.ready();
+    tg.expand();
 
-try{
-tg.setHeaderColor('#11100f');
-tg.setBackgroundColor('#10100f');
-}catch(e){
-console.warn(e);
-}
+    try{
+        tg.setHeaderColor('#11100f');
+        tg.setBackgroundColor('#10100f');
+    }catch(error){
+        console.warn(error);
+    }
 }
 
 let heroes=[];
@@ -599,6 +611,7 @@ let stats=[];
 let enemies=[];
 let favorites=[];
 let itemCache={};
+
 let itemNames=null;
 let itemNamesPromise=null;
 
@@ -606,95 +619,140 @@ let academyRequest=0;
 let currentTab='heroes';
 let modalOpen=false;
 
-const favKey='dota_assistant_favorites_v4';
-const noteKey='dota_assistant_notes_v4';
+const favKey='dota_assistant_favorites_v5';
+const noteKey='dota_assistant_notes_v5';
 
 function readStorage(key,fallback){
 
-try{
-const value=localStorage.getItem(key);
-return value===null?fallback:JSON.parse(value);
-}catch(e){
-return fallback;
+    try{
+        const value=localStorage.getItem(key);
+
+        if(value===null)return fallback;
+
+        return JSON.parse(value);
+
+    }catch(error){
+        console.warn('Ошибка чтения хранилища:',error);
+        return fallback;
+    }
+
 }
+
+function writeStorage(key,value){
+
+    try{
+        localStorage.setItem(key,JSON.stringify(value));
+        return true;
+    }catch(error){
+        console.error('Ошибка сохранения:',error);
+        return false;
+    }
 
 }
 
 favorites=readStorage(favKey,[]);
 
 if(!Array.isArray(favorites)){
-favorites=[];
+    favorites=[];
+}
+
+/* Поддержка старого избранного */
+
+if(!favorites.length){
+
+    const oldFavorites=readStorage('dota_assistant_favorites_v4',[]);
+
+    if(Array.isArray(oldFavorites)){
+        favorites=oldFavorites;
+    }
+
 }
 
 const roleMap={
-Carry:'Carry',
-Escape:'Carry',
-Nuker:'Mid',
-Pusher:'Mid',
-Initiator:'Offlane',
-Durable:'Offlane',
-Disabler:'Soft Support',
-Support:'Hard Support'
+    Carry:'Carry',
+    Escape:'Carry',
+    Nuker:'Mid',
+    Pusher:'Mid',
+    Initiator:'Offlane',
+    Durable:'Offlane',
+    Disabler:'Soft Support',
+    Support:'Hard Support'
 };
 
 function escapeHtml(value){
 
-return String(value??'').replace(/[&<>"']/g,c=>({
-'&':'&amp;',
-'<':'&lt;',
-'>':'&gt;',
-'"':'&quot;',
-"'":'&#39;'
-}[c]));
+    return String(value??'').replace(/[&<>"']/g,c=>({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+    }[c]));
 
 }
 
 function name(h){
-return h.localized_name||h.name||'Неизвестный герой';
+    return h.localized_name||h.name||'Неизвестный герой';
 }
 
 function roles(h){
 
-return [...new Set(
-(h.roles||[]).map(r=>roleMap[r]||r)
-)];
+    return [...new Set(
+        (h.roles||[]).map(r=>roleMap[r]||r)
+    )];
 
 }
 
 function img(h){
 
-return h.img
-?'https://cdn.cloudflare.steamstatic.com'+h.img
-:'';
+    return h.img
+        ?'https://cdn.cloudflare.steamstatic.com'+h.img
+        :'';
 
 }
 
 function findHero(id){
-return heroes.find(h=>h.id===Number(id));
+    return heroes.find(h=>h.id===Number(id));
 }
 
 function statFor(h){
-return stats.find(s=>s.id===h.id)||{};
+    return stats.find(s=>s.id===h.id)||{};
 }
 
 function winrate(s){
 
-const picks=Number(s?.pub_pick||0);
-const wins=Number(s?.pub_win||0);
+    const picks=Number(s?.pub_pick||0);
+    const wins=Number(s?.pub_win||0);
 
-return picks?Math.round(wins/picks*1000)/10:null;
+    return picks
+        ?Math.round(wins/picks*1000)/10
+        :null;
 
 }
 
 async function getJson(url){
 
-const response=await fetch(url);
+    const controller=new AbortController();
 
-if(!response.ok){
-throw new Error('HTTP '+response.status);
-}
+    const timeout=setTimeout(()=>{
+        controller.abort();
+    },20000);
 
-return response.json();
+    try{
+
+        const response=await fetch(url,{
+            signal:controller.signal
+        });
+
+        if(!response.ok){
+            throw new Error('HTTP '+response.status);
+        }
+
+        return await response.json();
+
+    }finally{
+        clearTimeout(timeout);
+    }
 
 }
 
@@ -702,44 +760,61 @@ return response.json();
 
 function card(h,showStats=true){
 
-const s=statFor(h);
-const wr=winrate(s);
+    const s=statFor(h);
+    const wr=winrate(s);
 
-return `
+    const image=img(h);
 
-<article class="hero" data-open-hero="${h.id}">
+    return `
 
-<img
-src="${escapeHtml(img(h))}"
-loading="lazy"
-alt="${escapeHtml(name(h))}"
-onerror="this.style.visibility='hidden'">
+    <article class="hero" data-open-hero="${h.id}">
 
-<div class="grow">
+        ${image?`
 
-<strong>${escapeHtml(name(h))}</strong>
+        <img
+            src="${escapeHtml(image)}"
+            loading="lazy"
+            alt="${escapeHtml(name(h))}"
+            onerror="this.style.display='none'"
+        >
 
-<small>${escapeHtml(roles(h).join(' • ')||'Роль не указана')}</small>
+        `:''}
 
-${showStats?`
+        <div class="grow">
 
-<small>
-${wr===null?'Нет данных WR':`<span class="winrate">${wr}% WR</span>`}
-•
-${Number(s.pub_pick||0).toLocaleString('ru-RU')} матчей
-</small>
+            <strong>${escapeHtml(name(h))}</strong>
 
-`:''}
+            <small>
+                ${escapeHtml(roles(h).join(' • ')||'Роль не указана')}
+            </small>
 
-</div>
+            ${showStats?`
 
-<button class="star" data-fav="${h.id}" aria-label="Избранное">
-${favorites.includes(h.id)?'★':'☆'}
-</button>
+            <small>
+                ${wr===null
+                    ?'Нет данных WR'
+                    :`<span class="winrate">${wr}% WR</span>`
+                }
+                •
+                ${Number(s.pub_pick||0).toLocaleString('ru-RU')} матчей
+            </small>
 
-</article>
+            `:''}
 
-`;
+        </div>
+
+        <button
+            class="star"
+            data-fav="${h.id}"
+            aria-label="Избранное"
+            type="button"
+        >
+            ${favorites.includes(h.id)?'★':'☆'}
+        </button>
+
+    </article>
+
+    `;
 
 }
 
@@ -747,38 +822,38 @@ ${favorites.includes(h.id)?'★':'☆'}
 
 function renderHeroes(){
 
-const q=$('search').value.toLowerCase().trim();
-const role=$('roleFilter').value;
-const sort=$('sort').value;
+    const q=$('search').value.toLowerCase().trim();
+    const role=$('roleFilter').value;
+    const sort=$('sort').value;
 
-const list=heroes.filter(h=>
-name(h).toLowerCase().includes(q)&&
-(!role||roles(h).includes(role))
-);
+    const list=heroes.filter(h=>
+        name(h).toLowerCase().includes(q)&&
+        (!role||roles(h).includes(role))
+    );
 
-list.sort((a,b)=>{
+    list.sort((a,b)=>{
 
-const wa=winrate(statFor(a));
-const wb=winrate(statFor(b));
+        const wa=winrate(statFor(a));
+        const wb=winrate(statFor(b));
 
-if(sort==='name'){
-return name(a).localeCompare(name(b));
-}
+        if(sort==='name'){
+            return name(a).localeCompare(name(b));
+        }
 
-if(sort==='pick'){
-return Number(statFor(b).pub_pick||0)-
-Number(statFor(a).pub_pick||0);
-}
+        if(sort==='pick'){
+            return Number(statFor(b).pub_pick||0)-
+                   Number(statFor(a).pub_pick||0);
+        }
 
-if(wa===null)return 1;
-if(wb===null)return -1;
+        if(wa===null)return 1;
+        if(wb===null)return -1;
 
-return wb-wa;
+        return wb-wa;
 
-});
+    });
 
-$('heroList').innerHTML=list.map(h=>card(h)).join('')||
-'<div class="notice">Герои не найдены.</div>';
+    $('heroList').innerHTML=list.map(h=>card(h)).join('')||
+        '<div class="notice">Герои не найдены.</div>';
 
 }
 
@@ -786,28 +861,24 @@ $('heroList').innerHTML=list.map(h=>card(h)).join('')||
 
 function saveFavorites(){
 
-try{
-localStorage.setItem(favKey,JSON.stringify(favorites));
-}catch(e){
-console.error(e);
-}
+    writeStorage(favKey,favorites);
 
 }
 
 function renderFavorites(){
 
-const list=favorites.map(findHero).filter(Boolean);
+    const list=favorites.map(findHero).filter(Boolean);
 
-$('favoriteList').innerHTML=list.length
-?list.map(h=>card(h)).join('')
-:'<div class="notice">Добавь героев в избранное.</div>';
+    $('favoriteList').innerHTML=list.length
+        ?list.map(h=>card(h)).join('')
+        :'<div class="notice">Добавь героев в избранное.</div>';
 
-const recommendations=heroes
-.filter(h=>!favorites.includes(h.id))
-.slice(0,8);
+    const recommendations=heroes
+        .filter(h=>!favorites.includes(h.id))
+        .slice(0,8);
 
-$('similarList').innerHTML=
-recommendations.map(h=>card(h,false)).join('');
+    $('similarList').innerHTML=
+        recommendations.map(h=>card(h,false)).join('');
 
 }
 
@@ -815,146 +886,255 @@ recommendations.map(h=>card(h,false)).join('');
 
 async function getItemNames(){
 
-if(itemNames)return itemNames;
+    if(itemNames){
+        return itemNames;
+    }
 
-if(!itemNamesPromise){
+    if(!itemNamesPromise){
 
-itemNamesPromise=getJson(API+'/constants/items')
-.then(data=>{
-itemNames=data;
-return data;
-})
-.catch(error=>{
-itemNamesPromise=null;
-throw error;
-});
+        itemNamesPromise=getJson(API+'/constants/items')
+
+        .then(data=>{
+
+            const byId={};
+
+            Object.entries(data).forEach(([key,item])=>{
+
+                if(!item)return;
+
+                const id=Number(item.id);
+
+                if(Number.isFinite(id)){
+
+                    byId[id]={
+                        ...item,
+                        internalName:item.name||key
+                    };
+
+                }
+
+            });
+
+            itemNames=byId;
+
+            return byId;
+
+        })
+
+        .catch(error=>{
+
+            itemNamesPromise=null;
+            throw error;
+
+        });
+
+    }
+
+    return itemNamesPromise;
 
 }
 
-return itemNamesPromise;
+function itemImageUrls(item){
 
-}
+    if(!item)return [];
 
-function itemImage(item){
+    const urls=[];
 
-if(!item)return '';
+    const path=item.img||'';
 
-const path=item.img||'';
+    if(path){
 
-if(!path)return '';
+        if(path.startsWith('http')){
 
-if(path.startsWith('http')){
-return path;
-}
+            urls.push(path);
 
-return 'https://cdn.cloudflare.steamstatic.com'+
-(path.startsWith('/')?'':'/')+path;
+        }else{
+
+            urls.push(
+                'https://cdn.cloudflare.steamstatic.com'+
+                (path.startsWith('/')?'':'/')+
+                path
+            );
+
+        }
+
+    }
+
+    const internalName=item.internalName||item.name||'';
+
+    if(internalName){
+
+        urls.push(
+            'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+
+            internalName+'.png'
+        );
+
+    }
+
+    return [...new Set(urls)];
 
 }
 
 async function getHeroItems(id){
 
-if(itemCache[id])return itemCache[id];
+    if(itemCache[id]){
+        return itemCache[id];
+    }
 
-const [pop,items]=await Promise.all([
-getJson(API+`/heroes/${id}/itemPopularity`),
-getItemNames()
-]);
+    const [pop,items]=await Promise.all([
 
-const phases=[
-'start_game_items',
-'early_game_items',
-'mid_game_items',
-'late_game_items'
-];
+        getJson(API+`/heroes/${id}/itemPopularity`),
 
-const result={};
+        getItemNames()
 
-for(const phase of phases){
+    ]);
 
-result[phase]=Object.entries(pop[phase]||{})
-.sort((a,b)=>Number(b[1])-Number(a[1]))
-.slice(0,8)
-.map(([itemId,count])=>{
+    const phases=[
+        'start_game_items',
+        'early_game_items',
+        'mid_game_items',
+        'late_game_items'
+    ];
 
-const item=items[itemId]||{};
+    const result={};
 
-return {
-name:item.dname||item.name||('Предмет '+itemId),
-internalName:item.name||'',
-img:itemImage(item),
-count:Number(count)
-};
+    for(const phase of phases){
 
-});
+        result[phase]=Object.entries(pop[phase]||{})
+
+            .sort((a,b)=>Number(b[1])-Number(a[1]))
+
+            .slice(0,8)
+
+            .map(([itemId,count])=>{
+
+                const item=items[Number(itemId)]||{};
+
+                const normalized={
+
+                    id:Number(itemId),
+
+                    name:
+                        item.dname||
+                        item.localized_name||
+                        item.name||
+                        'Предмет '+itemId,
+
+                    internalName:
+                        item.internalName||
+                        item.name||
+                        '',
+
+                    img:item.img||'',
+
+                    count:Number(count)
+
+                };
+
+                normalized.images=itemImageUrls(normalized);
+
+                return normalized;
+
+            });
+
+    }
+
+    itemCache[id]=result;
+
+    return result;
 
 }
 
-itemCache[id]=result;
+function handleItemImage(image){
 
-return result;
+    let urls=[];
+
+    try{
+        urls=JSON.parse(image.dataset.sources||'[]');
+    }catch(error){
+        urls=[];
+    }
+
+    let index=Number(image.dataset.imageIndex||0);
+
+    index++;
+
+    if(index<urls.length){
+
+        image.dataset.imageIndex=String(index);
+        image.src=urls[index];
+
+        return;
+
+    }
+
+    const placeholder=document.createElement('div');
+
+    placeholder.className='item-image-placeholder';
+    placeholder.textContent='DOTA 2';
+
+    image.replaceWith(placeholder);
 
 }
-
-/* КАРТИНКИ ПРЕДМЕТОВ С РЕЗЕРВНЫМ АДРЕСОМ */
 
 function itemCards(items){
 
-if(!items?.length){
-return '<div class="muted">Нет достаточной статистики.</div>';
-}
+    if(!items?.length){
 
-return `
+        return '<div class="muted">Нет достаточной статистики.</div>';
 
-<div class="item-grid">
+    }
 
-${items.map(item=>{
+    return `
 
-const fallback=item.internalName
-?'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+item.internalName+'.png'
-:'';
+    <div class="item-grid">
 
-return `
+    ${items.map(item=>{
 
-<div class="item-card">
+        const urls=item.images||[];
+        const first=urls[0]||'';
 
-${item.img?`
+        return `
 
-<img
-src="${escapeHtml(item.img)}"
-alt="${escapeHtml(item.name)}"
-loading="lazy"
-data-fallback="${escapeHtml(fallback)}"
-onerror="
-if(this.dataset.fallback){
-this.src=this.dataset.fallback;
-this.dataset.fallback='';
-}else{
-this.style.display='none';
-}
-">
+        <div class="item-card">
 
-`:`
+            ${first?`
 
-<div class="stat">Изображение недоступно</div>
+            <img
+                src="${escapeHtml(first)}"
+                alt="${escapeHtml(item.name)}"
+                loading="lazy"
+                data-sources="${escapeHtml(JSON.stringify(urls))}"
+                data-image-index="0"
+                onerror="handleItemImage(this)"
+            >
 
-`}
+            `:`
 
-<strong>${escapeHtml(item.name)}</strong>
+            <div class="item-image-placeholder">DOTA 2</div>
 
-<div class="stat">
-Популярность: ${item.count}
-</div>
+            `}
 
-</div>
+            <strong>${escapeHtml(item.name)}</strong>
 
-`;
+            <div class="stat">
+                ID: ${item.id}
+            </div>
 
-}).join('')}
+            <div class="stat">
+                Популярность:
+                ${Number(item.count).toLocaleString('ru-RU')}
+            </div>
 
-</div>
+        </div>
 
-`;
+        `;
+
+    }).join('')}
+
+    </div>
+
+    `;
 
 }
 
@@ -962,26 +1142,26 @@ this.style.display='none';
 
 function situationalFor(h){
 
-const result=[];
-const rs=roles(h);
+    const result=[];
+    const rs=roles(h);
 
-if(rs.includes('Hard Support')||rs.includes('Soft Support')){
-result.push('Glimmer Cape','Force Staff','Ghost Scepter');
-}
+    if(rs.includes('Hard Support')||rs.includes('Soft Support')){
+        result.push('Glimmer Cape','Force Staff','Ghost Scepter');
+    }
 
-if(rs.includes('Carry')){
-result.push('Black King Bar','Satanic','Abyssal Blade');
-}
+    if(rs.includes('Carry')){
+        result.push('Black King Bar','Satanic','Abyssal Blade');
+    }
 
-if(rs.includes('Offlane')){
-result.push('Pipe of Insight','Crimson Guard','Lotus Orb');
-}
+    if(rs.includes('Offlane')){
+        result.push('Pipe of Insight','Crimson Guard','Lotus Orb');
+    }
 
-if(rs.includes('Mid')){
-result.push('Black King Bar','Linken’s Sphere','Eul’s Scepter');
-}
+    if(rs.includes('Mid')){
+        result.push('Black King Bar','Linken’s Sphere','Eul’s Scepter');
+    }
 
-return [...new Set(result)];
+    return [...new Set(result)];
 
 }
 
@@ -989,239 +1169,258 @@ return [...new Set(result)];
 
 async function renderAcademy(){
 
-const request=++academyRequest;
+    const request=++academyRequest;
 
-const id=Number($('academyHero').value);
-const h=findHero(id)||heroes[0];
+    const id=Number($('academyHero').value);
+    const h=findHero(id)||heroes[0];
 
-if(!h)return;
+    if(!h)return;
 
-const s=statFor(h);
-const wr=winrate(s);
+    const s=statFor(h);
+    const wr=winrate(s);
 
-$('academyContent').innerHTML=`
+    $('academyContent').innerHTML=`
 
-${card(h)}
+        ${card(h)}
 
-<div class="notice">
-Предметы показаны по статистике покупок OpenDota.
-Временные интервалы ориентировочные.
-</div>
+        <div class="notice">
+            Предметы показаны по статистике покупок OpenDota.
+            Временные интервалы ориентировочные.
+        </div>
 
-<div id="heroBuild">
-<div class="muted">Загружаю предметы...</div>
-</div>
+        <div id="heroBuild">
+            <div class="muted">Загружаю предметы...</div>
+        </div>
 
-<div class="two">
+        <div class="two">
 
-<div class="panel">
-<h3>План изучения</h3>
-<ul>
-<li>Изучи способности героя.</li>
-<li>Проверь сильные и слабые стороны.</li>
-<li>Разберись с основными комбинациями.</li>
-<li>Изучи подходящие таланты.</li>
-</ul>
-</div>
+            <div class="panel">
+                <h3>План изучения</h3>
+                <ul>
+                    <li>Изучи способности героя.</li>
+                    <li>Проверь сильные и слабые стороны.</li>
+                    <li>Разберись с основными комбинациями.</li>
+                    <li>Изучи подходящие таланты.</li>
+                </ul>
+            </div>
 
-<div class="panel">
-<h3>План по игре</h3>
-<ul>
-<li>0–10 минут: линия и стартовые предметы.</li>
-<li>10–20 минут: развитие преимущества.</li>
-<li>20–30 минут: командные сражения.</li>
-<li>30+ минут: поздняя игра.</li>
-</ul>
-</div>
+            <div class="panel">
+                <h3>План по игре</h3>
+                <ul>
+                    <li>0–10 минут: линия и стартовые предметы.</li>
+                    <li>10–20 минут: развитие преимущества.</li>
+                    <li>20–30 минут: командные сражения.</li>
+                    <li>30+ минут: поздняя игра.</li>
+                </ul>
+            </div>
 
-</div>
+        </div>
 
-<div class="panel">
-<h3>Профиль героя</h3>
-<p>
-Роли: ${escapeHtml(roles(h).join(', '))}<br>
-Тип атаки: ${escapeHtml(h.attack_type||'—')}<br>
-Атрибут: ${escapeHtml(h.primary_attr||'—')}<br>
-Винрейт: ${wr===null?'нет данных':wr+'%'}
-</p>
-</div>
+        <div class="panel">
 
-`;
+            <h3>Профиль героя</h3>
 
-try{
+            <p>
+                Роли: ${escapeHtml(roles(h).join(', '))}<br>
+                Тип атаки: ${escapeHtml(h.attack_type||'—')}<br>
+                Атрибут: ${escapeHtml(h.primary_attr||'—')}<br>
+                Винрейт: ${wr===null?'нет данных':wr+'%'}
+            </p>
 
-const build=await getHeroItems(h.id);
+        </div>
 
-if(
-request!==academyRequest||
-Number($('academyHero').value)!==h.id
-)return;
+    `;
 
-const labels={
-start_game_items:'Стартовая закупка',
-early_game_items:'Ранняя игра • ориентир 5–15 минут',
-mid_game_items:'Средняя игра • ориентир 15–30 минут',
-late_game_items:'Поздняя игра • ориентир 30+ минут'
-};
+    try{
 
-let html='';
+        const build=await getHeroItems(h.id);
 
-for(const [key,label] of Object.entries(labels)){
+        if(
+            request!==academyRequest||
+            Number($('academyHero').value)!==h.id
+        ){
+            return;
+        }
 
-html+=`
+        const labels={
 
-<div class="panel">
+            start_game_items:'Стартовая закупка',
 
-<h3>${label}</h3>
+            early_game_items:'Ранняя игра • ориентир 5–15 минут',
 
-${itemCards(build[key])}
+            mid_game_items:'Средняя игра • ориентир 15–30 минут',
 
-</div>
+            late_game_items:'Поздняя игра • ориентир 30+ минут'
 
-`;
+        };
 
-}
+        let html='';
 
-html+=`
+        for(const [key,label] of Object.entries(labels)){
 
-<div class="panel">
+            html+=`
 
-<h3>Ситуативные предметы</h3>
+            <div class="panel">
 
-${situationalFor(h).map(x=>
-`<span class="badge">${escapeHtml(x)}</span>`
-).join('')}
+                <h3>${label}</h3>
 
-<p class="stat">
-Выбирай предметы с учётом противников и ситуации в матче.
-</p>
+                ${itemCards(build[key])}
 
-</div>
+            </div>
 
-`;
+            `;
 
-$('heroBuild').innerHTML=html;
+        }
 
-}catch(error){
+        html+=`
 
-console.error(error);
+        <div class="panel">
 
-if(request===academyRequest){
+            <h3>Ситуативные предметы</h3>
 
-$('heroBuild').innerHTML=`
-<div class="notice error">
-Не удалось загрузить сборку. Попробуй позже.
-</div>
-`;
+            ${situationalFor(h).map(x=>
+                `<span class="badge">${escapeHtml(x)}</span>`
+            ).join('')}
 
-}
+            <p class="stat">
+                Выбирай предметы с учётом противников и ситуации в матче.
+            </p>
 
-}
+        </div>
+
+        `;
+
+        $('heroBuild').innerHTML=html;
+
+    }catch(error){
+
+        console.error('Ошибка сборки:',error);
+
+        if(request===academyRequest){
+
+            $('heroBuild').innerHTML=`
+
+                <div class="notice error">
+                    Не удалось загрузить сборку.
+                    Проверь соединение с OpenDota и попробуй снова.
+                </div>
+
+            `;
+
+        }
+
+    }
 
 }
 
 function renderAcademyOptions(){
 
-const select=$('academyHero');
-const current=select.value;
+    const select=$('academyHero');
+    const current=select.value;
 
-select.innerHTML=heroes.map(h=>
-`<option value="${h.id}">${escapeHtml(name(h))}</option>`
-).join('');
+    select.innerHTML=heroes.map(h=>
+        `<option value="${h.id}">${escapeHtml(name(h))}</option>`
+    ).join('');
 
-if(heroes.some(h=>String(h.id)===current)){
-select.value=current;
+    if(heroes.some(h=>String(h.id)===current)){
+        select.value=current;
+    }
+
+    if(heroes.length){
+        renderAcademy();
+    }
+
 }
 
-if(heroes.length){
-renderAcademy();
-}
-
-}
-
-/* ОКНО ПЕРСОНАЖА */
+/* ОКНО ГЕРОЯ */
 
 function openHero(id){
 
-const h=findHero(id);
+    const h=findHero(id);
 
-if(!h)return;
+    if(!h)return;
 
-const s=statFor(h);
-const wr=winrate(s);
+    const s=statFor(h);
+    const wr=winrate(s);
 
-$('modalHeroName').textContent=name(h);
+    $('modalHeroName').textContent=name(h);
 
-$('modalHeroContent').innerHTML=`
+    const heroImage=img(h);
 
-<img
-class="modal-hero-image"
-src="${escapeHtml(img(h))}"
-alt="${escapeHtml(name(h))}"
-onerror="this.style.display='none'">
+    $('modalHeroContent').innerHTML=`
 
-<div class="panel">
+        ${heroImage?`
 
-<h3>Характеристики</h3>
+        <img
+            class="modal-hero-image"
+            src="${escapeHtml(heroImage)}"
+            alt="${escapeHtml(name(h))}"
+            onerror="this.style.display='none'"
+        >
 
-<p>
-<strong>Имя:</strong> ${escapeHtml(name(h))}<br>
-<strong>Роли:</strong> ${escapeHtml(roles(h).join(', '))}<br>
-<strong>Атака:</strong> ${escapeHtml(h.attack_type||'—')}<br>
-<strong>Атрибут:</strong> ${escapeHtml(h.primary_attr||'—')}<br>
-<strong>Винрейт:</strong> ${wr===null?'Нет данных':wr+'%'}<br>
-<strong>Матчи:</strong> ${Number(s.pub_pick||0).toLocaleString('ru-RU')}
-</p>
+        `:''}
 
-</div>
+        <div class="panel">
 
-<div class="panel">
+            <h3>Характеристики</h3>
 
-<h3>Описание</h3>
+            <p>
+                <strong>Имя:</strong> ${escapeHtml(name(h))}<br>
+                <strong>Роли:</strong> ${escapeHtml(roles(h).join(', '))}<br>
+                <strong>Атака:</strong> ${escapeHtml(h.attack_type||'—')}<br>
+                <strong>Атрибут:</strong> ${escapeHtml(h.primary_attr||'—')}<br>
+                <strong>Винрейт:</strong> ${wr===null?'Нет данных':wr+'%'}<br>
+                <strong>Матчи:</strong>
+                ${Number(s.pub_pick||0).toLocaleString('ru-RU')}
+            </p>
 
-<p class="muted">
-${escapeHtml(name(h))} — герой Dota 2.
-Изучи его способности, роли и подходящие предметы
-перед матчем.
-</p>
+        </div>
 
-</div>
+        <div class="panel">
 
-<button id="openHeroAcademy" style="width:100%">
-Открыть обучение героя
-</button>
+            <h3>Описание</h3>
 
-`;
+            <p class="muted">
+                ${escapeHtml(name(h))} — герой Dota 2.
+                Изучи его способности, роли и подходящие предметы
+                перед матчем.
+            </p>
 
-$('heroModal').classList.remove('hidden');
+        </div>
 
-modalOpen=true;
+        <button id="openHeroAcademy" style="width:100%">
+            Открыть обучение героя
+        </button>
 
-if(tg?.BackButton){
-tg.BackButton.show();
-}
+    `;
 
-$('openHeroAcademy').onclick=()=>{
+    $('heroModal').classList.remove('hidden');
 
-closeHero();
+    modalOpen=true;
 
-$('academyHero').value=String(h.id);
+    updateBackButton();
 
-switchTab('academy');
+    $('openHeroAcademy').onclick=()=>{
 
-renderAcademy();
+        closeHero();
 
-};
+        $('academyHero').value=String(h.id);
+
+        switchTab('academy');
+
+        renderAcademy();
+
+    };
 
 }
 
 function closeHero(){
 
-$('heroModal').classList.add('hidden');
+    $('heroModal').classList.add('hidden');
 
-modalOpen=false;
+    modalOpen=false;
 
-updateBackButton();
+    updateBackButton();
 
 }
 
@@ -1231,75 +1430,81 @@ $('closeHero').addEventListener('click',closeHero);
 
 function renderEnemies(){
 
-$('enemyList').innerHTML=enemies.map(id=>{
+    $('enemyList').innerHTML=enemies.map(id=>{
 
-const h=findHero(id);
+        const h=findHero(id);
 
-return h?`
+        return h?`
 
-<span class="badge">
+            <span class="badge">
 
-${escapeHtml(name(h))}
+                ${escapeHtml(name(h))}
 
-<button class="ghost" data-remove="${id}">×</button>
+                <button
+                    class="ghost"
+                    data-remove="${id}"
+                    type="button"
+                >×</button>
 
-</span>
+            </span>
 
-`:'';
+        `:'';
 
-}).join('')||
+    }).join('')||
 
-'<span class="muted">Противники не выбраны.</span>';
+    '<span class="muted">Противники не выбраны.</span>';
 
 }
 
-/* ЗАГРУЗКА */
+/* ЗАГРУЗКА ГЕРОЕВ */
 
 async function load(){
 
-$('status').textContent='Загружаю данные OpenDota...';
-$('status').classList.remove('error');
+    $('status').textContent='Загружаю данные OpenDota...';
 
-$('refresh').disabled=true;
+    $('status').classList.remove('error');
 
-try{
+    $('refresh').disabled=true;
 
-const data=await getJson(API+'/heroStats');
+    try{
 
-if(!Array.isArray(data)||!data.length){
-throw new Error('Пустой ответ API');
-}
+        const data=await getJson(API+'/heroStats');
 
-heroes=data.filter(h=>h.localized_name);
-stats=data;
+        if(!Array.isArray(data)||!data.length){
+            throw new Error('Пустой ответ API');
+        }
 
-heroes.sort((a,b)=>name(a).localeCompare(name(b)));
+        heroes=data.filter(h=>h.localized_name);
 
-$('status').textContent=
-`Загружено героев: ${heroes.length}`;
+        stats=data;
 
-$('updatedAt').textContent=
-'Обновлено: '+new Date().toLocaleString('ru-RU');
+        heroes.sort((a,b)=>name(a).localeCompare(name(b)));
 
-renderHeroes();
-renderFavorites();
-renderAcademyOptions();
-renderEnemies();
+        $('status').textContent=
+            `Загружено героев: ${heroes.length}`;
 
-}catch(error){
+        $('updatedAt').textContent=
+            'Обновлено: '+new Date().toLocaleString('ru-RU');
 
-console.error(error);
+        renderHeroes();
+        renderFavorites();
+        renderAcademyOptions();
+        renderEnemies();
 
-$('status').textContent=
-'Ошибка загрузки. Проверь интернет и попробуй снова.';
+    }catch(error){
 
-$('status').classList.add('error');
+        console.error(error);
 
-}finally{
+        $('status').textContent=
+            'Ошибка загрузки. Проверь интернет и попробуй снова.';
 
-$('refresh').disabled=false;
+        $('status').classList.add('error');
 
-}
+    }finally{
+
+        $('refresh').disabled=false;
+
+    }
 
 }
 
@@ -1307,64 +1512,64 @@ $('refresh').disabled=false;
 
 function updateBackButton(){
 
-if(!tg?.BackButton)return;
+    if(!tg?.BackButton)return;
 
-if(modalOpen||currentTab!=='heroes'){
-tg.BackButton.show();
-}else{
-tg.BackButton.hide();
-}
+    if(modalOpen||currentTab!=='heroes'){
+        tg.BackButton.show();
+    }else{
+        tg.BackButton.hide();
+    }
 
 }
 
 function switchTab(tab){
 
-if(!$ (tab))return;
+    if(!$(tab))return;
 
-currentTab=tab;
+    currentTab=tab;
 
-document.querySelectorAll('.page').forEach(page=>{
-page.classList.toggle('hidden',page.id!==tab);
-});
+    document.querySelectorAll('.page').forEach(page=>{
+        page.classList.toggle('hidden',page.id!==tab);
+    });
 
-document.querySelectorAll('.tab').forEach(button=>{
-button.classList.toggle('active',button.dataset.tab===tab);
-});
+    document.querySelectorAll('.tab').forEach(button=>{
+        button.classList.toggle('active',button.dataset.tab===tab);
+    });
 
-if(tab==='favorites'){
-renderFavorites();
-}
+    if(tab==='favorites'){
+        renderFavorites();
+    }
 
-updateBackButton();
+    updateBackButton();
 
 }
 
 $('tabs').addEventListener('click',event=>{
 
-const button=event.target.closest('[data-tab]');
+    const button=event.target.closest('[data-tab]');
 
-if(button){
-switchTab(button.dataset.tab);
-}
+    if(button){
+        switchTab(button.dataset.tab);
+    }
 
 });
 
 if(tg?.BackButton){
 
-tg.BackButton.onClick(()=>{
+    tg.BackButton.onClick(()=>{
 
-if(modalOpen){
-closeHero();
-return;
-}
+        if(modalOpen){
+            closeHero();
+            return;
+        }
 
-if(currentTab!=='heroes'){
-switchTab('heroes');
-}else{
-tg.BackButton.hide();
-}
+        if(currentTab!=='heroes'){
+            switchTab('heroes');
+        }else{
+            tg.BackButton.hide();
+        }
 
-});
+    });
 
 }
 
@@ -1372,58 +1577,60 @@ tg.BackButton.hide();
 
 document.addEventListener('click',event=>{
 
-const favoriteButton=event.target.closest('[data-fav]');
+    const favoriteButton=event.target.closest('[data-fav]');
 
-if(favoriteButton){
+    if(favoriteButton){
 
-event.preventDefault();
-event.stopPropagation();
+        event.preventDefault();
+        event.stopPropagation();
 
-const id=Number(favoriteButton.dataset.fav);
+        const id=Number(favoriteButton.dataset.fav);
 
-favorites=favorites.includes(id)
-?favorites.filter(x=>x!==id)
-:[...favorites,id];
+        favorites=favorites.includes(id)
+            ?favorites.filter(x=>x!==id)
+            :[...favorites,id];
 
-saveFavorites();
+        saveFavorites();
 
-renderHeroes();
-renderFavorites();
+        renderHeroes();
+        renderFavorites();
 
-return;
+        return;
 
-}
+    }
 
-const heroCard=event.target.closest('[data-open-hero]');
+    const heroCard=event.target.closest('[data-open-hero]');
 
-if(heroCard){
+    if(heroCard){
 
-const id=Number(heroCard.dataset.openHero);
+        const id=Number(heroCard.dataset.openHero);
 
-openHero(id);
+        openHero(id);
 
-return;
+        return;
 
-}
+    }
 
-const removeButton=event.target.closest('[data-remove]');
+    const removeButton=event.target.closest('[data-remove]');
 
-if(removeButton){
+    if(removeButton){
 
-const id=Number(removeButton.dataset.remove);
+        const id=Number(removeButton.dataset.remove);
 
-enemies=enemies.filter(x=>x!==id);
+        enemies=enemies.filter(x=>x!==id);
 
-renderEnemies();
+        renderEnemies();
 
-}
+    }
 
 });
 
 /* ФИЛЬТРЫ */
 
 ['search','roleFilter','sort'].forEach(id=>{
-$(id).addEventListener('input',renderHeroes);
+
+    $(id).addEventListener('input',renderHeroes);
+
 });
 
 $('refresh').addEventListener('click',load);
@@ -1434,41 +1641,41 @@ $('academyHero').addEventListener('change',renderAcademy);
 
 $('addEnemy').addEventListener('click',()=>{
 
-const q=$('enemySearch').value.trim().toLowerCase();
+    const q=$('enemySearch').value.trim().toLowerCase();
 
-if(!q)return;
+    if(!q)return;
 
-const h=heroes.find(x=>
-name(x).toLowerCase()===q
-)||heroes.find(x=>
-name(x).toLowerCase().includes(q)
-);
+    const h=heroes.find(x=>
+        name(x).toLowerCase()===q
+    )||heroes.find(x=>
+        name(x).toLowerCase().includes(q)
+    );
 
-if(!h){
+    if(!h){
 
-$('enemyList').innerHTML=
-'<span class="notice">Герой не найден.</span>';
+        $('enemyList').innerHTML=
+            '<span class="notice">Герой не найден.</span>';
 
-return;
+        return;
 
-}
+    }
 
-if(!enemies.includes(h.id)){
-enemies.push(h.id);
-}
+    if(!enemies.includes(h.id)){
+        enemies.push(h.id);
+    }
 
-$('enemySearch').value='';
+    $('enemySearch').value='';
 
-renderEnemies();
+    renderEnemies();
 
 });
 
 $('enemySearch').addEventListener('keydown',event=>{
 
-if(event.key==='Enter'){
-event.preventDefault();
-$('addEnemy').click();
-}
+    if(event.key==='Enter'){
+        event.preventDefault();
+        $('addEnemy').click();
+    }
 
 });
 
@@ -1476,107 +1683,148 @@ $('addEnemy').click();
 
 $('counterBtn').addEventListener('click',async()=>{
 
-if(!enemies.length){
+    if(!enemies.length){
 
-$('counterResults').innerHTML=
-'<div class="notice">Добавь героев противника.</div>';
+        $('counterResults').innerHTML=
+            '<div class="notice">Добавь героев противника.</div>';
 
-return;
+        return;
 
-}
+    }
 
-const button=$('counterBtn');
+    const button=$('counterBtn');
 
-button.disabled=true;
+    button.disabled=true;
 
-$('counterResults').innerHTML=
-'<div class="muted">Загружаю матчапы...</div>';
+    $('counterResults').innerHTML=
+        '<div class="muted">Загружаю матчапы...</div>';
 
-try{
+    try{
 
-const results=await Promise.all(
-enemies.map(id=>
-getJson(API+`/heroes/${id}/matchups`)
-)
-);
+        const results=await Promise.all(
 
-const scores={};
+            enemies.map(id=>
+                getJson(API+`/heroes/${id}/matchups`)
+            )
 
-results.forEach(rows=>{
+        );
 
-rows.forEach(row=>{
+        const scores={};
 
-const games=Number(row.games||0);
-const wins=Number(row.wins||0);
-const id=Number(row.hero_id);
+        results.forEach(rows=>{
 
-if(
-games<30||
-!id||
-enemies.includes(id)
-)return;
+            rows.forEach(row=>{
 
-if(!scores[id]){
-scores[id]={total:0,count:0};
-}
+                const games=Number(row.games||0);
+                const wins=Number(row.wins||0);
+                const id=Number(row.hero_id);
 
-const enemyWinrate=wins/games*100;
+                if(
+                    games<30||
+                    !id||
+                    enemies.includes(id)
+                ){
+                    return;
+                }
 
-scores[id].total+=50-enemyWinrate;
-scores[id].count++;
+                if(!scores[id]){
 
-});
+                    scores[id]={
+                        total:0,
+                        matchups:0,
+                        games:0
+                    };
 
-});
+                }
 
-const best=Object.entries(scores)
+                const enemyWinrate=wins/games*100;
 
-.filter(([id])=>findHero(id))
+                /*
+                wins — победы выбранного противника
+                против рассматриваемого героя.
 
-.map(([id,data])=>({
+                Положительное значение означает,
+                что рассматриваемый герой статистически
+                чаще побеждает этого противника.
+                */
 
-hero:findHero(id),
-score:data.total/data.count,
-count:data.count
+                const candidateAdvantage=50-enemyWinrate;
 
-}))
+                scores[id].total+=candidateAdvantage;
 
-.sort((a,b)=>b.score-a.score)
+                scores[id].matchups++;
 
-.slice(0,8);
+                scores[id].games+=games;
 
-$('counterResults').innerHTML=best.map(x=>`
+            });
 
-<div class="panel">
+        });
 
-<strong>${escapeHtml(name(x.hero))}</strong>
+        const best=Object.entries(scores)
 
-<div class="winrate">
-${x.score>=0?'+':''}${x.score.toFixed(1)}%
-</div>
+            .filter(([id,data])=>
+                findHero(id)&&data.matchups>0
+            )
 
-<div class="stat">
-Учтено матчапов: ${x.count}
-</div>
+            .map(([id,data])=>({
 
-</div>
+                hero:findHero(id),
 
-`).join('')||
+                score:data.total/data.matchups,
 
-'<div class="notice">Недостаточно данных.</div>';
+                games:data.games,
 
-}catch(error){
+                matchups:data.matchups
 
-console.error(error);
+            }))
 
-$('counterResults').innerHTML=
-'<div class="notice error">Ошибка загрузки матчапов.</div>';
+            .sort((a,b)=>b.score-a.score)
 
-}finally{
+            .slice(0,8);
 
-button.disabled=false;
+        $('counterResults').innerHTML=best.map(x=>`
 
-}
+            <div class="panel">
+
+                <strong>${escapeHtml(name(x.hero))}</strong>
+
+                <div class="winrate">
+                    ${x.score>=0?'+':''}${x.score.toFixed(1)}
+                </div>
+
+                <div class="stat">
+                    Учтено матчапов: ${x.matchups}
+                </div>
+
+                <div class="stat">
+                    Всего матчей в выборках:
+                    ${x.games.toLocaleString('ru-RU')}
+                </div>
+
+            </div>
+
+        `).join('')||
+
+        '<div class="notice">Недостаточно данных.</div>';
+
+    }catch(error){
+
+        console.error(error);
+
+        $('counterResults').innerHTML=`
+
+            <div class="notice error">
+                Ошибка загрузки матчапов.
+                Попробуй ещё раз позже.
+            </div>
+
+        `;
+
+    }finally{
+
+        button.disabled=false;
+
+    }
 
 });
 
@@ -1584,21 +1832,44 @@ button.disabled=false;
 
 $('saveNotes').addEventListener('click',()=>{
 
-try{
+    const success=writeStorage(
+        noteKey,
+        $('notesText').value
+    );
 
-localStorage.setItem(noteKey,$('notesText').value);
+    if(success){
 
-$('notesStatus').textContent='Заметки сохранены.';
+        $('notesStatus').textContent='Заметки сохранены.';
 
-}catch(error){
+    }else{
 
-$('notesStatus').textContent='Ошибка сохранения.';
+        $('notesStatus').textContent='Ошибка сохранения.';
 
-}
+    }
 
 });
 
-$('notesText').value=readStorage(noteKey,'');
+/* Восстановление заметок */
+
+let savedNotes=readStorage(noteKey,'');
+
+/* Поддержка старого формата */
+
+if(savedNotes===''){
+
+    const oldNotes=readStorage('dota_assistant_notes_v4','');
+
+    if(typeof oldNotes==='string'){
+        savedNotes=oldNotes;
+    }
+
+}
+
+if(typeof savedNotes==='string'){
+    $('notesText').value=savedNotes;
+}else{
+    $('notesText').value='';
+}
 
 /* ЗАПУСК */
 
