@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101522">
+<meta name="theme-color" content="#10100f">
 <title>Dota Assistant+</title>
 
-<!-- Telegram Mini App SDK -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
 <style>
@@ -280,6 +279,32 @@ grid-template-columns:1fr 1fr;
 gap:12px;
 }
 
+.modal{
+position:fixed;
+inset:0;
+z-index:100;
+background:#000d;
+padding:15px;
+overflow-y:auto;
+}
+
+.modal-box{
+max-width:650px;
+margin:25px auto;
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:7px;
+padding:18px;
+}
+
+.modal-hero-image{
+width:100%;
+max-width:220px;
+display:block;
+margin:15px auto;
+border-radius:5px;
+}
+
 footer{
 text-align:center;
 padding:20px;
@@ -421,7 +446,7 @@ gap:8px;
 </div>
 
 <div class="panel">
-<h3>Похожие герои</h3>
+<h3>Рекомендации</h3>
 <div id="similarList" class="grid"></div>
 </div>
 
@@ -494,8 +519,10 @@ gap:8px;
 </div>
 
 <div class="panel">
-<h3>Заметки по игре</h3>
-<p class="muted">Следи за позиционированием и обзором карты.</p>
+<h3>Советы</h3>
+<p class="muted">
+Следи за позиционированием, обзором карты и действиями союзников.
+</p>
 </div>
 
 </section>
@@ -525,6 +552,23 @@ gap:8px;
 
 </main>
 
+<!-- ОКНО ГЕРОЯ -->
+
+<div id="heroModal" class="modal hidden">
+
+<div class="modal-box">
+
+<div class="row">
+<h2 id="modalHeroName" class="grow">Герой</h2>
+<button id="closeHero" class="secondary">Закрыть</button>
+</div>
+
+<div id="modalHeroContent"></div>
+
+</div>
+
+</div>
+
 <footer>
 Dota Assistant+ • Неофициальный фан-проект
 </footer>
@@ -536,8 +580,6 @@ const API='https://api.opendota.com/api';
 
 const $=id=>document.getElementById(id);
 
-/* TELEGRAM */
-
 const tg=window.Telegram?.WebApp;
 
 if(tg){
@@ -547,32 +589,32 @@ tg.expand();
 try{
 tg.setHeaderColor('#11100f');
 tg.setBackgroundColor('#10100f');
-}catch(error){
-console.warn('Telegram theme:',error);
+}catch(e){
+console.warn(e);
 }
 }
-
-/* DATA */
 
 let heroes=[];
 let stats=[];
 let enemies=[];
 let favorites=[];
+let itemCache={};
+let itemNames=null;
+let itemNamesPromise=null;
 
-const favKey='dota_assistant_favorites_v3';
-const noteKey='dota_assistant_notes_v3';
+let academyRequest=0;
+let currentTab='heroes';
+let modalOpen=false;
+
+const favKey='dota_assistant_favorites_v4';
+const noteKey='dota_assistant_notes_v4';
 
 function readStorage(key,fallback){
 
 try{
 const value=localStorage.getItem(key);
-
-return value===null
-?fallback
-:JSON.parse(value);
-
-}catch(error){
-console.warn('Storage error:',error);
+return value===null?fallback:JSON.parse(value);
+}catch(e){
 return fallback;
 }
 
@@ -584,14 +626,6 @@ if(!Array.isArray(favorites)){
 favorites=[];
 }
 
-let itemCache={};
-let itemNamesPromise=null;
-let itemNames=null;
-
-let academyRequest=0;
-let currentTab='heroes';
-let previousTab='heroes';
-
 const roleMap={
 Carry:'Carry',
 Escape:'Carry',
@@ -602,8 +636,6 @@ Durable:'Offlane',
 Disabler:'Soft Support',
 Support:'Hard Support'
 };
-
-/* HELPERS */
 
 function escapeHtml(value){
 
@@ -638,15 +670,11 @@ return h.img
 }
 
 function findHero(id){
-
 return heroes.find(h=>h.id===Number(id));
-
 }
 
 function statFor(h){
-
 return stats.find(s=>s.id===h.id)||{};
-
 }
 
 function winrate(s){
@@ -654,13 +682,23 @@ function winrate(s){
 const picks=Number(s?.pub_pick||0);
 const wins=Number(s?.pub_win||0);
 
-return picks
-?Math.round(wins/picks*1000)/10
-:null;
+return picks?Math.round(wins/picks*1000)/10:null;
 
 }
 
-/* HERO CARDS */
+async function getJson(url){
+
+const response=await fetch(url);
+
+if(!response.ok){
+throw new Error('HTTP '+response.status);
+}
+
+return response.json();
+
+}
+
+/* КАРТОЧКИ ГЕРОЕВ */
 
 function card(h,showStats=true){
 
@@ -672,7 +710,7 @@ return `
 <article class="hero" data-open-hero="${h.id}">
 
 <img
-src="${img(h)}"
+src="${escapeHtml(img(h))}"
 loading="lazy"
 alt="${escapeHtml(name(h))}"
 onerror="this.style.visibility='hidden'">
@@ -681,16 +719,12 @@ onerror="this.style.visibility='hidden'">
 
 <strong>${escapeHtml(name(h))}</strong>
 
-<small>
-${escapeHtml(roles(h).join(' • ')||'Роль не указана')}
-</small>
+<small>${escapeHtml(roles(h).join(' • ')||'Роль не указана')}</small>
 
 ${showStats?`
 
 <small>
-${wr===null
-?'Нет данных WR'
-:`<span class="winrate">${wr}% WR</span>`}
+${wr===null?'Нет данных WR':`<span class="winrate">${wr}% WR</span>`}
 •
 ${Number(s.pub_pick||0).toLocaleString('ru-RU')} матчей
 </small>
@@ -699,13 +733,8 @@ ${Number(s.pub_pick||0).toLocaleString('ru-RU')} матчей
 
 </div>
 
-<button
-class="star"
-data-fav="${h.id}"
-aria-label="Добавить в избранное">
-
+<button class="star" data-fav="${h.id}" aria-label="Избранное">
 ${favorites.includes(h.id)?'★':'☆'}
-
 </button>
 
 </article>
@@ -714,7 +743,7 @@ ${favorites.includes(h.id)?'★':'☆'}
 
 }
 
-/* HERO LIST */
+/* ГЕРОИ */
 
 function renderHeroes(){
 
@@ -753,14 +782,14 @@ $('heroList').innerHTML=list.map(h=>card(h)).join('')||
 
 }
 
-/* FAVORITES */
+/* ИЗБРАННОЕ */
 
 function saveFavorites(){
 
 try{
 localStorage.setItem(favKey,JSON.stringify(favorites));
-}catch(error){
-console.error(error);
+}catch(e){
+console.error(e);
 }
 
 }
@@ -773,30 +802,16 @@ $('favoriteList').innerHTML=list.length
 ?list.map(h=>card(h)).join('')
 :'<div class="notice">Добавь героев в избранное.</div>';
 
-const recommendations=heroes.filter(h=>
-!favorites.includes(h.id)
-).slice(0,8);
+const recommendations=heroes
+.filter(h=>!favorites.includes(h.id))
+.slice(0,8);
 
 $('similarList').innerHTML=
 recommendations.map(h=>card(h,false)).join('');
 
 }
 
-/* API */
-
-async function getJson(url){
-
-const response=await fetch(url);
-
-if(!response.ok){
-throw new Error('HTTP '+response.status);
-}
-
-return response.json();
-
-}
-
-/* ITEMS */
+/* ПРЕДМЕТЫ */
 
 async function getItemNames(){
 
@@ -820,16 +835,30 @@ return itemNamesPromise;
 
 }
 
+function itemImage(item){
+
+if(!item)return '';
+
+const path=item.img||'';
+
+if(!path)return '';
+
+if(path.startsWith('http')){
+return path;
+}
+
+return 'https://cdn.cloudflare.steamstatic.com'+
+(path.startsWith('/')?'':'/')+path;
+
+}
+
 async function getHeroItems(id){
 
 if(itemCache[id])return itemCache[id];
 
 const [pop,items]=await Promise.all([
-
 getJson(API+`/heroes/${id}/itemPopularity`),
-
 getItemNames()
-
 ]);
 
 const phases=[
@@ -851,15 +880,10 @@ result[phase]=Object.entries(pop[phase]||{})
 const item=items[itemId]||{};
 
 return {
-
 name:item.dname||item.name||('Предмет '+itemId),
-
-img:item.img
-?'https://cdn.cloudflare.steamstatic.com'+item.img
-:'',
-
+internalName:item.name||'',
+img:itemImage(item),
 count:Number(count)
-
 };
 
 });
@@ -872,31 +896,49 @@ return result;
 
 }
 
+/* КАРТИНКИ ПРЕДМЕТОВ С РЕЗЕРВНЫМ АДРЕСОМ */
+
 function itemCards(items){
 
 if(!items?.length){
-
 return '<div class="muted">Нет достаточной статистики.</div>';
-
 }
 
 return `
 
 <div class="item-grid">
 
-${items.map(item=>`
+${items.map(item=>{
+
+const fallback=item.internalName
+?'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/'+item.internalName+'.png'
+:'';
+
+return `
 
 <div class="item-card">
 
 ${item.img?`
 
 <img
-src="${item.img}"
+src="${escapeHtml(item.img)}"
 alt="${escapeHtml(item.name)}"
 loading="lazy"
-onerror="this.style.display='none'">
+data-fallback="${escapeHtml(fallback)}"
+onerror="
+if(this.dataset.fallback){
+this.src=this.dataset.fallback;
+this.dataset.fallback='';
+}else{
+this.style.display='none';
+}
+">
 
-`:''}
+`:`
+
+<div class="stat">Изображение недоступно</div>
+
+`}
 
 <strong>${escapeHtml(item.name)}</strong>
 
@@ -906,7 +948,9 @@ onerror="this.style.display='none'">
 
 </div>
 
-`).join('')}
+`;
+
+}).join('')}
 
 </div>
 
@@ -914,7 +958,7 @@ onerror="this.style.display='none'">
 
 }
 
-/* SITUATIONAL ITEMS */
+/* СИТУАТИВНЫЕ ПРЕДМЕТЫ */
 
 function situationalFor(h){
 
@@ -941,7 +985,7 @@ return [...new Set(result)];
 
 }
 
-/* ACADEMY */
+/* ОБУЧЕНИЕ */
 
 async function renderAcademy(){
 
@@ -960,66 +1004,46 @@ $('academyContent').innerHTML=`
 ${card(h)}
 
 <div class="notice">
-
 Предметы показаны по статистике покупок OpenDota.
-
-Временные интервалы являются ориентировочными,
-а не точными минутами покупки.
-
+Временные интервалы ориентировочные.
 </div>
 
 <div id="heroBuild">
-
-<div class="muted">Загружаю предметы героя...</div>
-
+<div class="muted">Загружаю предметы...</div>
 </div>
 
 <div class="two">
 
 <div class="panel">
-
 <h3>План изучения</h3>
-
 <ul>
 <li>Изучи способности героя.</li>
-<li>Проверь сильные и слабые стороны на линии.</li>
+<li>Проверь сильные и слабые стороны.</li>
 <li>Разберись с основными комбинациями.</li>
 <li>Изучи подходящие таланты.</li>
 </ul>
-
 </div>
 
 <div class="panel">
-
 <h3>План по игре</h3>
-
 <ul>
 <li>0–10 минут: линия и стартовые предметы.</li>
 <li>10–20 минут: развитие преимущества.</li>
 <li>20–30 минут: командные сражения.</li>
 <li>30+ минут: поздняя игра.</li>
 </ul>
-
 </div>
 
 </div>
 
 <div class="panel">
-
 <h3>Профиль героя</h3>
-
 <p>
-
 Роли: ${escapeHtml(roles(h).join(', '))}<br>
-
 Тип атаки: ${escapeHtml(h.attack_type||'—')}<br>
-
 Атрибут: ${escapeHtml(h.primary_attr||'—')}<br>
-
 Винрейт: ${wr===null?'нет данных':wr+'%'}
-
 </p>
-
 </div>
 
 `;
@@ -1034,15 +1058,10 @@ Number($('academyHero').value)!==h.id
 )return;
 
 const labels={
-
-start_game_items:'Стартовая закупка • ориентир: начало игры',
-
-early_game_items:'Ранняя игра • ориентир: 5–15 минут',
-
-mid_game_items:'Средняя игра • ориентир: 15–30 минут',
-
-late_game_items:'Поздняя игра • ориентир: 30+ минут'
-
+start_game_items:'Стартовая закупка',
+early_game_items:'Ранняя игра • ориентир 5–15 минут',
+mid_game_items:'Средняя игра • ориентир 15–30 минут',
+late_game_items:'Поздняя игра • ориентир 30+ минут'
 };
 
 let html='';
@@ -1063,24 +1082,18 @@ ${itemCards(build[key])}
 
 }
 
-const situational=situationalFor(h);
-
 html+=`
 
 <div class="panel">
 
 <h3>Ситуативные предметы</h3>
 
-${situational.map(x=>`
-
-<span class="badge">${escapeHtml(x)}</span>
-
-`).join('')}
+${situationalFor(h).map(x=>
+`<span class="badge">${escapeHtml(x)}</span>`
+).join('')}
 
 <p class="stat">
-
 Выбирай предметы с учётом противников и ситуации в матче.
-
 </p>
 
 </div>
@@ -1096,14 +1109,9 @@ console.error(error);
 if(request===academyRequest){
 
 $('heroBuild').innerHTML=`
-
 <div class="notice error">
-
-Не удалось загрузить предметы.
-Попробуй обновить страницу позже.
-
+Не удалось загрузить сборку. Попробуй позже.
 </div>
-
 `;
 
 }
@@ -1118,11 +1126,7 @@ const select=$('academyHero');
 const current=select.value;
 
 select.innerHTML=heroes.map(h=>
-
-`<option value="${h.id}">
-${escapeHtml(name(h))}
-</option>`
-
+`<option value="${h.id}">${escapeHtml(name(h))}</option>`
 ).join('');
 
 if(heroes.some(h=>String(h.id)===current)){
@@ -1135,7 +1139,95 @@ renderAcademy();
 
 }
 
-/* DRAFT */
+/* ОКНО ПЕРСОНАЖА */
+
+function openHero(id){
+
+const h=findHero(id);
+
+if(!h)return;
+
+const s=statFor(h);
+const wr=winrate(s);
+
+$('modalHeroName').textContent=name(h);
+
+$('modalHeroContent').innerHTML=`
+
+<img
+class="modal-hero-image"
+src="${escapeHtml(img(h))}"
+alt="${escapeHtml(name(h))}"
+onerror="this.style.display='none'">
+
+<div class="panel">
+
+<h3>Характеристики</h3>
+
+<p>
+<strong>Имя:</strong> ${escapeHtml(name(h))}<br>
+<strong>Роли:</strong> ${escapeHtml(roles(h).join(', '))}<br>
+<strong>Атака:</strong> ${escapeHtml(h.attack_type||'—')}<br>
+<strong>Атрибут:</strong> ${escapeHtml(h.primary_attr||'—')}<br>
+<strong>Винрейт:</strong> ${wr===null?'Нет данных':wr+'%'}<br>
+<strong>Матчи:</strong> ${Number(s.pub_pick||0).toLocaleString('ru-RU')}
+</p>
+
+</div>
+
+<div class="panel">
+
+<h3>Описание</h3>
+
+<p class="muted">
+${escapeHtml(name(h))} — герой Dota 2.
+Изучи его способности, роли и подходящие предметы
+перед матчем.
+</p>
+
+</div>
+
+<button id="openHeroAcademy" style="width:100%">
+Открыть обучение героя
+</button>
+
+`;
+
+$('heroModal').classList.remove('hidden');
+
+modalOpen=true;
+
+if(tg?.BackButton){
+tg.BackButton.show();
+}
+
+$('openHeroAcademy').onclick=()=>{
+
+closeHero();
+
+$('academyHero').value=String(h.id);
+
+switchTab('academy');
+
+renderAcademy();
+
+};
+
+}
+
+function closeHero(){
+
+$('heroModal').classList.add('hidden');
+
+modalOpen=false;
+
+updateBackButton();
+
+}
+
+$('closeHero').addEventListener('click',closeHero);
+
+/* ДРАФТ */
 
 function renderEnemies(){
 
@@ -1149,14 +1241,7 @@ return h?`
 
 ${escapeHtml(name(h))}
 
-<button
-class="ghost"
-data-remove="${id}"
-aria-label="Удалить героя">
-
-×
-
-</button>
+<button class="ghost" data-remove="${id}">×</button>
 
 </span>
 
@@ -1168,7 +1253,7 @@ aria-label="Удалить героя">
 
 }
 
-/* LOAD */
+/* ЗАГРУЗКА */
 
 async function load(){
 
@@ -1218,54 +1303,39 @@ $('refresh').disabled=false;
 
 }
 
-/* NAVIGATION */
+/* НАВИГАЦИЯ */
+
+function updateBackButton(){
+
+if(!tg?.BackButton)return;
+
+if(modalOpen||currentTab!=='heroes'){
+tg.BackButton.show();
+}else{
+tg.BackButton.hide();
+}
+
+}
 
 function switchTab(tab){
 
 if(!$ (tab))return;
 
-previousTab=currentTab;
 currentTab=tab;
 
 document.querySelectorAll('.page').forEach(page=>{
-
-page.classList.toggle(
-'hidden',
-page.id!==tab
-);
-
+page.classList.toggle('hidden',page.id!==tab);
 });
 
 document.querySelectorAll('.tab').forEach(button=>{
-
-button.classList.toggle(
-'active',
-button.dataset.tab===tab
-);
-
+button.classList.toggle('active',button.dataset.tab===tab);
 });
 
 if(tab==='favorites'){
 renderFavorites();
 }
 
-updateTelegramBackButton();
-
-}
-
-function updateTelegramBackButton(){
-
-if(!tg?.BackButton)return;
-
-if(currentTab==='heroes'){
-
-tg.BackButton.hide();
-
-}else{
-
-tg.BackButton.show();
-
-}
+updateBackButton();
 
 }
 
@@ -1283,6 +1353,11 @@ if(tg?.BackButton){
 
 tg.BackButton.onClick(()=>{
 
+if(modalOpen){
+closeHero();
+return;
+}
+
 if(currentTab!=='heroes'){
 switchTab('heroes');
 }else{
@@ -1293,7 +1368,7 @@ tg.BackButton.hide();
 
 }
 
-/* HERO AND FAVORITE CLICKS */
+/* КЛИКИ */
 
 document.addEventListener('click',event=>{
 
@@ -1325,11 +1400,7 @@ if(heroCard){
 
 const id=Number(heroCard.dataset.openHero);
 
-$('academyHero').value=String(id);
-
-switchTab('academy');
-
-renderAcademy();
+openHero(id);
 
 return;
 
@@ -1349,19 +1420,17 @@ renderEnemies();
 
 });
 
-/* FILTERS */
+/* ФИЛЬТРЫ */
 
 ['search','roleFilter','sort'].forEach(id=>{
-
 $(id).addEventListener('input',renderHeroes);
-
 });
 
 $('refresh').addEventListener('click',load);
 
 $('academyHero').addEventListener('change',renderAcademy);
 
-/* ADD ENEMY */
+/* ДОБАВЛЕНИЕ ПРОТИВНИКА */
 
 $('addEnemy').addEventListener('click',()=>{
 
@@ -1403,7 +1472,7 @@ $('addEnemy').click();
 
 });
 
-/* COUNTERS */
+/* КОНТРПИКИ */
 
 $('counterBtn').addEventListener('click',async()=>{
 
@@ -1426,11 +1495,9 @@ $('counterResults').innerHTML=
 try{
 
 const results=await Promise.all(
-
 enemies.map(id=>
 getJson(API+`/heroes/${id}/matchups`)
 )
-
 );
 
 const scores={};
@@ -1450,28 +1517,12 @@ enemies.includes(id)
 )return;
 
 if(!scores[id]){
-
-scores[id]={
-total:0,
-count:0
-};
-
+scores[id]={total:0,count:0};
 }
-
-/*
-OpenDota matchups:
-wins здесь относятся к выбранному
-герою противника.
-
-Поэтому для поиска контрпика
-используем обратное значение.
-*/
 
 const enemyWinrate=wins/games*100;
 
-const candidateAdvantage=50-enemyWinrate;
-
-scores[id].total+=candidateAdvantage;
+scores[id].total+=50-enemyWinrate;
 scores[id].count++;
 
 });
@@ -1485,9 +1536,7 @@ const best=Object.entries(scores)
 .map(([id,data])=>({
 
 hero:findHero(id),
-
 score:data.total/data.count,
-
 count:data.count
 
 }))
@@ -1503,15 +1552,11 @@ $('counterResults').innerHTML=best.map(x=>`
 <strong>${escapeHtml(name(x.hero))}</strong>
 
 <div class="winrate">
-
 ${x.score>=0?'+':''}${x.score.toFixed(1)}%
-
 </div>
 
 <div class="stat">
-
 Учтено матчапов: ${x.count}
-
 </div>
 
 </div>
@@ -1525,7 +1570,6 @@ ${x.score>=0?'+':''}${x.score.toFixed(1)}%
 console.error(error);
 
 $('counterResults').innerHTML=
-
 '<div class="notice error">Ошибка загрузки матчапов.</div>';
 
 }finally{
@@ -1536,25 +1580,19 @@ button.disabled=false;
 
 });
 
-/* NOTES */
+/* ЗАМЕТКИ */
 
 $('saveNotes').addEventListener('click',()=>{
 
 try{
 
-localStorage.setItem(
-noteKey,
-$('notesText').value
-);
+localStorage.setItem(noteKey,$('notesText').value);
 
 $('notesStatus').textContent='Заметки сохранены.';
 
 }catch(error){
 
-console.error(error);
-
-$('notesStatus').textContent=
-'Не удалось сохранить заметки.';
+$('notesStatus').textContent='Ошибка сохранения.';
 
 }
 
@@ -1562,7 +1600,7 @@ $('notesStatus').textContent=
 
 $('notesText').value=readStorage(noteKey,'');
 
-/* START */
+/* ЗАПУСК */
 
 switchTab('heroes');
 
