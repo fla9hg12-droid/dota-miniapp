@@ -2,1416 +2,812 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Dota Assistant PRO</title>
-
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dota Assistant</title>
 
 <style>
 :root {
-    --bg:#08090b;
-    --panel:#11151a;
-    --panel2:#191e25;
-    --line:#252c35;
-    --acid:#c8ff3d;
-    --text:#e4e7ea;
-    --dim:#818a96;
-    --green:#57c98a;
-    --red:#e2604a;
+    --bg: #0b0e13;
+    --panel: #151a22;
+    --panel2: #1d2530;
+    --green: #a3ff12;
+    --text: #f1f3f5;
+    --muted: #89939f;
+    --border: #29313d;
 }
 
 * {
-    box-sizing:border-box;
-    -webkit-tap-highlight-color:transparent;
+    box-sizing: border-box;
 }
 
 body {
-    margin:0;
-    background:var(--bg);
-    color:var(--text);
-    font-family:Arial,sans-serif;
-    padding-bottom:40px;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
 }
 
 header {
-    position:sticky;
-    top:0;
-    z-index:10;
-    background:#08090bf5;
-    border-bottom:1px solid var(--line);
-    padding:14px;
+    padding: 22px;
+    background: linear-gradient(120deg, #151d25, #10151b);
+    border-bottom: 1px solid var(--border);
 }
 
-.top {
-    display:flex;
-    align-items:center;
-    gap:10px;
+.logo {
+    font-size: 25px;
+    font-weight: 900;
 }
 
-.dot {
-    width:10px;
-    height:10px;
-    background:var(--acid);
-}
-
-.title {
-    font-size:14px;
-    font-weight:900;
-    letter-spacing:3px;
+.logo span {
+    color: var(--green);
 }
 
 .subtitle {
-    font-size:10px;
-    color:var(--dim);
-    margin-top:4px;
-}
-
-.reload {
-    margin-left:auto;
-    width:35px;
-    height:35px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    color:var(--acid);
-    font-size:20px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-size: 13px;
 }
 
 nav {
-    display:flex;
-    overflow-x:auto;
-    margin-top:15px;
-    scrollbar-width:none;
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    overflow-x: auto;
+    background: #10151b;
+    border-bottom: 1px solid var(--border);
 }
 
 nav button {
-    flex-shrink:0;
-    background:none;
-    border:0;
-    color:var(--dim);
-    padding:10px;
-    font-weight:bold;
-    font-size:11px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 11px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 nav button.active {
-    color:var(--acid);
-    border-bottom:2px solid var(--acid);
+    background: var(--green);
+    color: #10150a;
+    font-weight: bold;
+    border-color: var(--green);
 }
 
 main {
-    padding:14px;
+    max-width: 1200px;
+    margin: auto;
+    padding: 20px;
 }
 
-.hide {
-    display:none!important;
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
 }
 
 h2 {
-    color:var(--acid);
-    font-size:11px;
-    letter-spacing:2px;
-    margin:20px 0 10px;
+    margin-top: 0;
 }
 
 .search {
-    width:100%;
-    padding:13px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    color:white;
-    outline:none;
-    margin-bottom:10px;
+    width: 100%;
+    padding: 14px;
+    margin: 12px 0 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: white;
+    outline: none;
+    font-size: 15px;
 }
 
-.chips {
-    display:flex;
-    gap:7px;
-    overflow-x:auto;
-    margin-bottom:12px;
+.search:focus {
+    border-color: var(--green);
 }
 
-.chips button {
-    flex-shrink:0;
-    background:var(--panel);
-    border:1px solid var(--line);
-    color:var(--dim);
-    padding:8px 12px;
-}
-
-.chips button.active {
-    background:var(--acid);
-    color:black;
-}
-
-.row {
-    display:flex;
-    align-items:center;
-    gap:10px;
-    background:var(--panel);
-    border:1px solid var(--line);
-    padding:10px;
-    margin-bottom:2px;
-    cursor:pointer;
-}
-
-.hero-img {
-    width:55px;
-    height:32px;
-    object-fit:cover;
-    background:var(--panel2);
-}
-
-.info {
-    flex:1;
-    min-width:0;
-}
-
-.name {
-    font-size:13px;
-    font-weight:bold;
-}
-
-.small {
-    font-size:10px;
-    color:var(--dim);
-    margin-top:4px;
-}
-
-.wr {
-    font-size:14px;
-    font-weight:bold;
-}
-
-.green {color:var(--green)}
-.red {color:var(--red)}
-.yellow {color:var(--acid)}
-
-.grid {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:8px;
+.hero-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 13px;
 }
 
 .hero-card {
-    background:var(--panel);
-    border:1px solid var(--line);
-    padding:7px;
-    cursor:pointer;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.hero-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--green);
 }
 
 .hero-card img {
-    width:100%;
-    height:60px;
-    object-fit:cover;
-    background:var(--panel2);
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    background: #252d38;
 }
 
-.hero-card .name {
-    margin-top:6px;
-    white-space:nowrap;
-    overflow:hidden;
-    text-overflow:ellipsis;
+.hero-info {
+    padding: 10px;
+}
+
+.hero-name {
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.hero-attr {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 5px;
 }
 
 .card {
-    background:var(--panel);
-    border:1px solid var(--line);
-    padding:13px;
-    margin-bottom:10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
 }
 
-.items {
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    gap:7px;
-}
-
-.item {
-    background:var(--panel2);
-    padding:5px;
-    border:1px solid var(--line);
-}
-
-.item img {
-    width:100%;
-    height:40px;
-    object-fit:contain;
-}
-
-.item-name {
-    font-size:9px;
-    color:var(--dim);
-    margin-top:4px;
-    text-align:center;
-}
-
-.stat-grid {
-    display:grid;
-    grid-template-columns:repeat(3,1fr);
-    gap:7px;
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
 }
 
 .stat {
-    background:var(--panel2);
-    padding:12px 5px;
-    text-align:center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 16px;
+    border-radius: 12px;
 }
 
 .stat strong {
-    display:block;
-    font-size:16px;
+    display: block;
+    font-size: 24px;
+    color: var(--green);
+    margin-bottom: 5px;
 }
 
 .stat span {
-    font-size:9px;
-    color:var(--dim);
+    color: var(--muted);
+    font-size: 12px;
 }
 
-.back {
-    position:fixed;
-    inset:0;
-    background:#000b;
-    z-index:20;
-    display:none;
+.build-section {
+    margin-top: 22px;
 }
 
-.back.active {
-    display:block;
+.build-title {
+    color: var(--green);
+    font-weight: bold;
+    margin-bottom: 12px;
 }
 
-.sheet {
-    position:fixed;
-    bottom:0;
-    left:0;
-    right:0;
-    max-height:90vh;
-    overflow-y:auto;
-    background:var(--panel);
-    border-top:2px solid var(--acid);
-    z-index:30;
-    padding:15px;
-    transform:translateY(110%);
-    transition:.25s;
-    padding-bottom:35px;
+.item-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
-.sheet.active {
-    transform:translateY(0);
+.item {
+    width: 75px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.item img {
+    width: 65px;
+    height: 48px;
+    object-fit: contain;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 3px;
+    display: block;
+    margin: 0 auto 5px;
+}
+
+.rank-row {
+    display: grid;
+    grid-template-columns: 35px 1fr 65px 65px;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+}
+
+.rank-row img {
+    width: 35px;
+    height: 35px;
+    object-fit: cover;
+    border-radius: 5px;
+}
+
+.green {
+    color: var(--green);
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0,0,0,.85);
+    overflow-y: auto;
+    padding: 20px;
+}
+
+.modal-content {
+    max-width: 850px;
+    margin: 30px auto;
+    background: #111820;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 20px;
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.modal-header img {
+    width: 120px;
+    height: 75px;
+    object-fit: cover;
+    border-radius: 8px;
 }
 
 .close {
-    background:var(--panel2);
-    border:1px solid var(--line);
-    color:var(--acid);
-    padding:8px 15px;
-    float:right;
+    float: right;
+    border: none;
+    background: #303945;
+    color: white;
+    border-radius: 8px;
+    padding: 9px 14px;
+    cursor: pointer;
 }
 
-.timeline {
-    border-left:2px solid var(--line);
-    padding-left:13px;
+.loader {
+    text-align: center;
+    color: var(--muted);
+    padding: 35px;
 }
 
-.timeline div {
-    padding:8px 0;
-    font-size:12px;
-    color:#b9c0c9;
+.error {
+    color: #ff7777;
+    padding: 15px;
 }
 
-.timeline b {
-    color:var(--acid);
+footer {
+    text-align: center;
+    padding: 25px;
+    color: var(--muted);
+    font-size: 12px;
 }
 
-.tip {
-    padding:12px;
-    background:var(--panel2);
-    border:1px solid var(--line);
-    font-size:12px;
-    line-height:1.5;
-}
+@media(max-width: 600px) {
+    main {
+        padding: 13px;
+    }
 
-.loading {
-    text-align:center;
-    padding:30px;
-    color:var(--dim);
-}
+    .hero-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
 
-.favorite {
-    color:var(--acid);
-    cursor:pointer;
-    font-size:20px;
+    .rank-row {
+        grid-template-columns: 30px 1fr 55px 55px;
+        font-size: 12px;
+    }
 }
-
-#map {
-    width:100%;
-    background:#0c1015;
-    border:1px solid var(--line);
-}
-
 </style>
 </head>
 
 <body>
 
 <header>
-
-<div class="top">
-    <div class="dot"></div>
-    <div>
-        <div class="title">DOTA ASSISTANT PRO</div>
-        <div class="subtitle" id="status">Загрузка статистики...</div>
-    </div>
-    <button class="reload" id="reload">⟳</button>
-</div>
-
-<nav id="nav">
-    <button class="active" data-tab="rate">Рейтинг</button>
-    <button data-tab="heroes">Герои</button>
-    <button data-tab="builds">Билды</button>
-    <button data-tab="map">Варды</button>
-    <button data-tab="roles">Позиции</button>
-    <button data-tab="favorites">Избранное</button>
-</nav>
-
+    <div class="logo">DOTA <span>ASSISTANT</span></div>
+    <div class="subtitle">Герои • Билды • Статистика • Подсказки</div>
 </header>
+
+<nav>
+    <button class="active" data-page="heroes">Герои</button>
+    <button data-page="rating">Рейтинг</button>
+    <button data-page="builds">Билды</button>
+    <button data-page="about">О приложении</button>
+</nav>
 
 <main>
 
-<section id="rate"></section>
+<section id="heroes" class="page active">
+    <h2>Герои Dota 2</h2>
+    <div class="muted">Найди героя и посмотри его сборку</div>
+    <input id="heroSearch" class="search" placeholder="🔎 Поиск героя...">
+    <div id="heroGrid" class="hero-grid">
+        <div class="loader">Загрузка героев...</div>
+    </div>
+</section>
 
-<section id="heroes" class="hide"></section>
+<section id="rating" class="page">
+    <h2>Рейтинг героев</h2>
+    <div class="muted">Статистика по данным OpenDota</div>
+    <div class="stats" id="globalStats"></div>
+    <div class="card">
+        <div class="rank-row">
+            <b>#</b>
+            <b>Герой</b>
+            <b>Победы</b>
+            <b>Винрейт</b>
+        </div>
+        <div id="ratingList">
+            <div class="loader">Загрузка рейтинга...</div>
+        </div>
+    </div>
+</section>
 
-<section id="builds" class="hide"></section>
+<section id="builds" class="page">
+    <h2>Билды героев</h2>
+    <p class="muted">Выбери героя, чтобы посмотреть его стартовые предметы и сборку.</p>
+    <input id="buildSearch" class="search" placeholder="🔎 Найти героя...">
+    <div id="buildGrid" class="hero-grid">
+        <div class="loader">Загрузка...</div>
+    </div>
+</section>
 
-<section id="map" class="hide"></section>
+<section id="about" class="page">
+    <h2>О Dota Assistant</h2>
 
-<section id="roles" class="hide"></section>
+    <div class="card">
+        <h3 class="green">Что умеет приложение?</h3>
+        <p>• Показывает всех героев Dota 2.</p>
+        <p>• Позволяет искать героев по имени.</p>
+        <p>• Показывает статистику побед и поражений.</p>
+        <p>• Показывает стартовые предметы и билды.</p>
+        <p>• Загружает данные из OpenDota API.</p>
+    </div>
 
-<section id="favorites" class="hide"></section>
+    <div class="card">
+        <h3 class="green">Источник данных</h3>
+        <p>OpenDota API — статистика и информация об игре.</p>
+        <p class="muted">Данные могут обновляться с задержкой.</p>
+    </div>
+</section>
 
 </main>
 
-<div class="back" id="back"></div>
-
-<div class="sheet" id="sheet">
-    <div id="sheetContent"></div>
+<div class="modal" id="heroModal">
+    <div class="modal-content">
+        <button class="close" onclick="closeModal()">Закрыть ✕</button>
+        <div id="modalBody"></div>
+    </div>
 </div>
 
+<footer>
+    DOTA ASSISTANT • Powered by OpenDota
+</footer>
+
 <script>
+const API = "https://api.opendota.com/api";
+const CDN = "https://cdn.cloudflare.steamstatic.com";
 
-// TELEGRAM
+let heroes = [];
+let heroStats = [];
+let items = {};
 
-const tg = window.Telegram?.WebApp;
+const $ = id => document.getElementById(id);
 
-if(tg) {
-    tg.ready();
-    tg.expand();
-    tg.setHeaderColor('#08090b');
-}
+async function api(url) {
+    const response = await fetch(API + url);
 
-// API
-
-const API = 'https://api.opendota.com/api';
-
-const HERO_CDN =
-'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/';
-
-const ITEM_CDN =
-'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/';
-
-// DATA
-
-let HEROES = [];
-let STATS = [];
-let ITEMS = {};
-let BY_ID = {};
-
-let currentTab = 'rate';
-let currentFilter = 'Все';
-let search = '';
-
-let favorites = JSON.parse(
-    localStorage.getItem('dota_favorites') || '[]'
-);
-
-// CACHE
-
-async function request(url,key) {
-
-    try {
-
-        const cached = JSON.parse(
-            localStorage.getItem('dota_'+key) || 'null'
-        );
-
-        if(cached && Date.now()-cached.time < 21600000) {
-            return cached.data;
-        }
-
-    } catch(e) {}
-
-    const response = await fetch(url);
-
-    if(!response.ok) {
-        throw new Error('API error '+response.status);
+    if (!response.ok) {
+        throw new Error("Ошибка загрузки данных: " + response.status);
     }
 
-    const data = await response.json();
-
-    try {
-        localStorage.setItem(
-            'dota_'+key,
-            JSON.stringify({
-                time:Date.now(),
-                data:data
-            })
-        );
-    } catch(e) {}
-
-    return data;
+    return response.json();
 }
 
-// IMAGES
-
 function heroImage(hero) {
+    if (hero.img) {
+        return CDN + hero.img;
+    }
 
-    const name = hero.name.replace('npc_dota_hero_','');
+    const name = hero.name.replace("npc_dota_hero_", "");
 
-    return HERO_CDN+name+'.png';
-
+    return CDN +
+        "/apps/dota2/images/dota_react/heroes/" +
+        name + ".png";
 }
 
 function itemImage(item) {
-
-    let name = item.replace(/^item_/,'');
-    return ITEM_CDN+name+'.png';
-
-}
-
-function imageFallback(img) {
-
-    img.onerror = null;
-
-    img.style.opacity = '0.15';
-    img.style.background = '#252c35';
-
-}
-
-// HELPERS
-
-function winrate(stat) {
-
-    if(!stat || !stat.pub_pick) return 0;
-
-    return stat.pub_win/stat.pub_pick;
-
-}
-
-function percent(value) {
-
-    return (value*100).toFixed(1)+'%';
-
-}
-
-function color(value) {
-
-    if(value >= 0.52) return 'green';
-
-    if(value >= 0.48) return 'yellow';
-
-    return 'red';
-
-}
-
-function getHero(id) {
-
-    return HEROES.find(h=>h.id===id);
-
-}
-
-// NAVIGATION
-
-document.getElementById('nav').onclick = e => {
-
-    const button = e.target.closest('button');
-
-    if(!button) return;
-
-    currentTab = button.dataset.tab;
-
-    document.querySelectorAll('nav button').forEach(b=>{
-        b.classList.toggle('active',b===button);
-    });
-
-    document.querySelectorAll('main section').forEach(s=>{
-        s.classList.toggle('hide',s.id!==currentTab);
-    });
-
-    renderCurrent();
-
-};
-
-function renderCurrent() {
-
-    if(currentTab==='rate') renderRate();
-
-    if(currentTab==='heroes') renderHeroes();
-
-    if(currentTab==='builds') renderBuilds();
-
-    if(currentTab==='map') renderMap();
-
-    if(currentTab==='roles') renderRoles();
-
-    if(currentTab==='favorites') renderFavorites();
-
-}
-
-// RATING
-
-function renderRate() {
-
-    const sorted = HEROES.slice().sort(
-        (a,b)=>winrate(BY_ID[b.id])-winrate(BY_ID[a.id])
-    );
-
-    document.getElementById('rate').innerHTML = `
-
-        <h2>ТОП ГЕРОЕВ ПО ВИНРЕЙТУ</h2>
-
-        ${sorted.map((hero,index)=>{
-
-            const stat = BY_ID[hero.id] || {};
-            const wr = winrate(stat);
-
-            return `
-
-            <div class="row" data-hero="${hero.id}">
-
-                <div>${index+1}</div>
-
-                <img class="hero-img"
-                     src="${heroImage(hero)}"
-                     onerror="imageFallback(this)">
-
-                <div class="info">
-
-                    <div class="name">
-                        ${hero.localized_name}
-                    </div>
-
-                    <div class="small">
-                        ${hero.roles.join(' · ')}
-                    </div>
-
-                </div>
-
-                <div class="wr ${color(wr)}">
-                    ${percent(wr)}
-                </div>
-
-            </div>
-
-            `;
-
-        }).join('')}
-
-    `;
-
-}
-
-// HEROES
-
-function renderHeroes() {
-
-    document.getElementById('heroes').innerHTML = `
-
-        <input
-            class="search"
-            id="heroSearch"
-            placeholder="Найти героя..."
-        >
-
-        <div class="chips" id="filters">
-
-            ${['Все','Carry','Nuker','Support','Durable',
-            'Initiator','Escape','Disabler','Pusher'].map(f=>`
-
-                <button data-filter="${f}"
-                class="${f===currentFilter?'active':''}">
-                    ${f}
-                </button>
-
-            `).join('')}
-
-        </div>
-
-        <div class="grid" id="heroGrid"></div>
-
-    `;
-
-    document.getElementById('heroSearch').value = search;
-
-    document.getElementById('heroSearch').oninput = e=>{
-        search = e.target.value.toLowerCase();
-        fillHeroes();
-    };
-
-    document.getElementById('filters').onclick = e=>{
-
-        const b = e.target.closest('button');
-
-        if(!b) return;
-
-        currentFilter = b.dataset.filter;
-
-        document.querySelectorAll('#filters button').forEach(x=>{
-            x.classList.toggle('active',x===b);
-        });
-
-        fillHeroes();
-
-    };
-
-    fillHeroes();
-
-}
-
-function fillHeroes() {
-
-    const list = HEROES.filter(hero=>{
-
-        if(search &&
-        !hero.localized_name.toLowerCase().includes(search)) {
-            return false;
+    const key = String(item || "").replace(/^item_/, "").toLowerCase();
+    const info = items[key] || items["item_" + key];
+
+    if (info && info.img) {
+        if (info.img.startsWith("http")) {
+            return info.img;
         }
 
-        if(currentFilter==='Все') return true;
+        return CDN + (
+            info.img.startsWith("/")
+                ? info.img
+                : "/apps/dota2/images/items/" + info.img
+        );
+    }
 
-        return hero.roles.includes(currentFilter);
+    return CDN +
+        "/apps/dota2/images/dota_react/items/" +
+        key + ".png";
+}
 
-    });
+function itemName(key) {
+    const clean = String(key).replace(/^item_/, "").toLowerCase();
+    const info = items[clean] || items["item_" + clean];
 
-    document.getElementById('heroGrid').innerHTML = list.map(hero=>{
+    if (info && info.dname) return info.dname;
 
-        const wr = winrate(BY_ID[hero.id]);
+    return clean.replaceAll("_", " ");
+}
+
+function addItemImageFallback(img, key) {
+    img.onerror = function() {
+        const clean = String(key).replace(/^item_/, "").toLowerCase();
+
+        if (!img.dataset.fallback) {
+            img.dataset.fallback = "1";
+            img.src = CDN +
+                "/apps/dota2/images/dota_react/items/" +
+                clean + ".png";
+        } else {
+            img.style.opacity = "0.15";
+            img.onerror = null;
+        }
+    };
+}
+
+function getHeroName(hero) {
+    return hero.localized_name || hero.name;
+}
+
+function getHeroAttribute(hero) {
+    const attrs = {
+        str: "Сила",
+        agi: "Ловкость",
+        int: "Интеллект",
+        all: "Универсальный"
+    };
+
+    return attrs[hero.primary_attr] || "Герой";
+}
+
+function winRate(hero) {
+    const wins = hero.win || 0;
+    const picks = hero.pick || 0;
+
+    if (!picks) return 0;
+
+    return wins / picks * 100;
+}
+
+function renderHeroes(list = heroes) {
+    const grid = $("heroGrid");
+
+    if (!list.length) {
+        grid.innerHTML = '<div class="card">Герои не найдены.</div>';
+        return;
+    }
+
+    grid.innerHTML = list.map(hero => `
+        <div class="hero-card" onclick="openHero(${hero.id})">
+            <img
+                src="${heroImage(hero)}"
+                alt="${getHeroName(hero)}"
+                loading="lazy"
+            >
+            <div class="hero-info">
+                <div class="hero-name">${getHeroName(hero)}</div>
+                <div class="hero-attr">${getHeroAttribute(hero)}</div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderBuildGrid(list = heroes) {
+    $("buildGrid").innerHTML = list.map(hero => `
+        <div class="hero-card" onclick="openHero(${hero.id})">
+            <img src="${heroImage(hero)}" loading="lazy">
+            <div class="hero-info">
+                <div class="hero-name">${getHeroName(hero)}</div>
+                <div class="hero-attr">Посмотреть билд →</div>
+            </div>
+        </div>
+    `).join("");
+}
+
+function renderRating() {
+    const sorted = [...heroStats]
+        .filter(h => h.pick > 0)
+        .sort((a, b) => winRate(b) - winRate(a));
+
+    const totalPicks = heroStats.reduce((s, h) => s + (h.pick || 0), 0);
+    const totalWins = heroStats.reduce((s, h) => s + (h.win || 0), 0);
+
+    $("globalStats").innerHTML = `
+        <div class="stat">
+            <strong>${heroes.length}</strong>
+            <span>Героев</span>
+        </div>
+        <div class="stat">
+            <strong>${totalPicks.toLocaleString("ru-RU")}</strong>
+            <span>Выборов героев</span>
+        </div>
+        <div class="stat">
+            <strong>${totalPicks ? (totalWins / totalPicks * 100).toFixed(1) : 0}%</strong>
+            <span>Общий винрейт</span>
+        </div>
+    `;
+
+    $("ratingList").innerHTML = sorted.slice(0, 30).map((stat, index) => {
+        const hero = heroes.find(h => h.id === stat.id);
+
+        if (!hero) return "";
 
         return `
-
-            <div class="hero-card" data-hero="${hero.id}">
-
-                <img src="${heroImage(hero)}"
-                loading="lazy"
-                onerror="imageFallback(this)">
-
-                <div class="name">
-                    ${hero.localized_name}
+            <div class="rank-row">
+                <b class="green">${index + 1}</b>
+                <div style="display:flex;align-items:center;gap:9px">
+                    <img src="${heroImage(hero)}">
+                    <span>${getHeroName(hero)}</span>
                 </div>
-
-                <div class="wr ${color(wr)}">
-                    ${percent(wr)}
-                </div>
-
+                <span>${stat.win.toLocaleString("ru-RU")}</span>
+                <b class="green">${winRate(stat).toFixed(1)}%</b>
             </div>
-
         `;
-
-    }).join('');
-
+    }).join("");
 }
 
-// BUILDS
-
-function renderBuilds() {
-
-    document.getElementById('builds').innerHTML = `
-
-        <h2>ПОПУЛЯРНЫЕ СБОРКИ</h2>
-
-        <div class="tip">
-            Выбери героя, чтобы посмотреть популярные предметы
-            из статистики матчей OpenDota.
-        </div>
-
-        <input class="search"
-        id="buildSearch"
-        placeholder="Поиск героя...">
-
-        <div class="grid" id="buildGrid"></div>
-
-    `;
-
-    document.getElementById('buildSearch').oninput = e=>{
-
-        const q=e.target.value.toLowerCase();
-
-        document.getElementById('buildGrid').innerHTML =
-            HEROES.filter(h=>
-                h.localized_name.toLowerCase().includes(q)
-            ).map(h=>`
-
-                <div class="hero-card" data-build="${h.id}">
-
-                    <img src="${heroImage(h)}"
-                    onerror="imageFallback(this)">
-
-                    <div class="name">${h.localized_name}</div>
-
-                </div>
-
-            `).join('');
-
-    };
-
-    document.getElementById('buildGrid').innerHTML =
-        HEROES.map(h=>`
-
-            <div class="hero-card" data-build="${h.id}">
-
-                <img src="${heroImage(h)}"
-                onerror="imageFallback(this)">
-
-                <div class="name">${h.localized_name}</div>
-
+function renderItems(title, list) {
+    if (!list || !list.length) {
+        return `
+            <div class="build-section">
+                <div class="build-title">${title}</div>
+                <div class="muted">Нет данных для этого этапа.</div>
             </div>
-
-        `).join('');
-
-}
-
-// BUILD DETAILS
-
-async function loadBuild(id) {
-
-    const hero = getHero(id);
-
-    if(!hero) return;
-
-    const sheet = document.getElementById('sheet');
-
-    const body = document.getElementById('sheetContent');
-
-    document.getElementById('back').classList.add('active');
-
-    sheet.classList.add('active');
-
-    body.innerHTML = `
-
-        <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
-
-        <h2>СБОРКА · ${hero.localized_name}</h2>
-
-        <div class="loading">Загружаю статистику предметов...</div>
-
-    `;
-
-    try {
-
-        const data = await request(
-            API+'/heroes/'+id+'/itemPopularity',
-            'build_'+id
-        );
-
-        const stages = [
-
-            ['start_game_items','СТАРТОВЫЕ ПРЕДМЕТЫ'],
-
-            ['early_game_items','РАННЯЯ ИГРА'],
-
-            ['mid_game_items','МИДГЕЙМ'],
-
-            ['late_game_items','ЛЕЙТ']
-
-        ];
-
-        let html = `
-
-            <button class="close" onclick="closeSheet()">
-                ЗАКРЫТЬ
-            </button>
-
-            <h2>${hero.localized_name}</h2>
-
         `;
-
-        stages.forEach(([key,title])=>{
-
-            const items = Object.entries(data[key] || {})
-                .sort((a,b)=>b[1]-a[1])
-                .slice(0,8);
-
-            if(!items.length) return;
-
-            html += `<h2>${title}</h2><div class="items">`;
-
-            items.forEach(([name,count])=>{
-
-                const item = ITEMS[name];
-
-                const short = item?.img
-                    ? item.img.split('/').pop().replace('.png','')
-                    : name.replace('item_','');
-
-                const itemName = item?.dname || name.replace('item_','').replace(/_/g,' ');
-
-                html += `
-
-                    <div class="item">
-
-                        <img src="${itemImage(short)}"
-                        onerror="imageFallback(this)">
-
-                        <div class="item-name">
-                            ${itemName}
-                        </div>
-
-                        <div class="small">
-                            ${count} покупок
-                        </div>
-
-                    </div>
-
-                `;
-
-            });
-
-            html += '</div>';
-
-        });
-
-        body.innerHTML = html;
-
-    } catch(e) {
-
-        body.innerHTML = `
-            <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
-            <div class="loading">Не удалось загрузить сборку.</div>
-        `;
-
     }
 
+    return `
+        <div class="build-section">
+            <div class="build-title">${title}</div>
+            <div class="item-grid">
+                ${list.map(key => `
+                    <div class="item">
+                        <img
+                            src="${itemImage(key)}"
+                            alt="${itemName(key)}"
+                            onerror="addItemImageFallback(this, '${String(key).replace(/'/g, "")}')"
+                        >
+                        ${itemName(key)}
+                    </div>
+                `).join("")}
+            </div>
+        </div>
+    `;
 }
 
-// HERO DETAILS
+function getPopularityItems(data, stage) {
+    if (!data || !data[stage]) return [];
+
+    return Object.entries(data[stage])
+        .filter(([name, count]) => count > 0 && !name.startsWith("recipe_"))
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([name]) => name);
+}
 
 async function openHero(id) {
+    const hero = heroes.find(h => h.id === id);
+    if (!hero) return;
 
-    const hero = getHero(id);
+    $("heroModal").style.display = "block";
 
-    if(!hero) return;
-
-    const stat = BY_ID[id] || {};
-
-    const wr = winrate(stat);
-
-    const body = document.getElementById('sheetContent');
-
-    document.getElementById('back').classList.add('active');
-
-    document.getElementById('sheet').classList.add('active');
-
-    body.innerHTML = `
-
-        <button class="close" onclick="closeSheet()">ЗАКРЫТЬ</button>
-
-        <h2>${hero.localized_name}</h2>
-
-        <img src="${heroImage(hero)}"
-        style="width:100%;height:110px;object-fit:contain"
-        onerror="imageFallback(this)">
-
-        <div class="stat-grid">
-
-            <div class="stat">
-                <strong class="${color(wr)}">${percent(wr)}</strong>
-                <span>ВИНРЕЙТ</span>
+    $("modalBody").innerHTML = `
+        <div class="modal-header">
+            <img src="${heroImage(hero)}">
+            <div>
+                <h2>${getHeroName(hero)}</h2>
+                <div class="muted">${getHeroAttribute(hero)}</div>
             </div>
-
-            <div class="stat">
-                <strong>${stat.pub_pick || 0}</strong>
-                <span>ПИКИ</span>
-            </div>
-
-            <div class="stat">
-                <strong>${hero.roles.length}</strong>
-                <span>РОЛИ</span>
-            </div>
-
         </div>
-
-        <h2>РОЛИ</h2>
-
-        <div class="tip">${hero.roles.join(' · ')}</div>
-
-        <h2>ПОПУЛЯРНЫЕ ПРЕДМЕТЫ</h2>
-
-        <button class="reload"
-        onclick="loadBuild(${id})">
-            ПОСМОТРЕТЬ БИЛД →
-        </button>
-
-        <h2>ИЗБРАННОЕ</h2>
-
-        <button class="reload"
-        onclick="toggleFavorite(${id});openHero(${id})">
-
-            ${favorites.includes(id)
-                ? '★ УБРАТЬ ИЗ ИЗБРАННОГО'
-                : '☆ ДОБАВИТЬ В ИЗБРАННОЕ'}
-
-        </button>
-
-        <h2>МАТЧАПЫ</h2>
-
-        <div id="matchups" class="loading">
-            Загружаю контрпики...
-        </div>
-
+        <div class="loader">Загружаем статистику и предметы...</div>
     `;
-
-    loadMatchups(id);
-
-}
-
-// MATCHUPS
-
-async function loadMatchups(id) {
 
     try {
-
-        const data = await request(
-            API+'/heroes/'+id+'/matchups',
-            'matchups_'+id
-        );
-
-        const rows = data
-            .filter(x=>x.games_played>=20)
-            .map(x=>({
-
-                hero:getHero(x.hero_id),
-
-                rate:x.wins/x.games_played
-
-            }))
-            .filter(x=>x.hero);
-
-        const worst = rows.slice()
-            .sort((a,b)=>a.rate-b.rate)
-            .slice(0,5);
-
-        const best = rows.slice()
-            .sort((a,b)=>b.rate-a.rate)
-            .slice(0,5);
-
-        function list(items) {
-
-            return items.map(x=>`
-
-                <div class="row">
-
-                    <img class="hero-img"
-                    src="${heroImage(x.hero)}"
-                    onerror="imageFallback(this)">
-
-                    <div class="info">
-                        <div class="name">
-                            ${x.hero.localized_name}
-                        </div>
-                    </div>
-
-                    <div class="wr ${color(x.rate)}">
-                        ${percent(x.rate)}
-                    </div>
-
-                </div>
-
-            `).join('');
-
-        }
-
-        const el=document.getElementById('matchups');
-
-        if(el) el.innerHTML = `
-
-            <h2>СЛОЖНЫЕ МАТЧАПЫ</h2>
-            ${list(worst)}
-
-            <h2>УДОБНЫЕ МАТЧАПЫ</h2>
-            ${list(best)}
-
-        `;
-
-    } catch(e) {
-
-        const el=document.getElementById('matchups');
-
-        if(el) el.innerHTML='Статистика матчапов недоступна';
-
-    }
-
-}
-
-// FAVORITES
-
-function toggleFavorite(id) {
-
-    if(favorites.includes(id)) {
-
-        favorites=favorites.filter(x=>x!==id);
-
-    } else {
-
-        favorites.push(id);
-
-    }
-
-    localStorage.setItem(
-        'dota_favorites',
-        JSON.stringify(favorites)
-    );
-
-}
-
-function renderFavorites() {
-
-    const list=HEROES.filter(h=>favorites.includes(h.id));
-
-    document.getElementById('favorites').innerHTML = `
-
-        <h2>ИЗБРАННЫЕ ГЕРОИ</h2>
-
-        <div class="grid">
-
-        ${list.map(h=>`
-
-            <div class="hero-card" data-hero="${h.id}">
-
-                <img src="${heroImage(h)}"
-                onerror="imageFallback(this)">
-
-                <div class="name">${h.localized_name}</div>
-
-                <div class="favorite">★</div>
-
-            </div>
-
-        `).join('')}
-
-        </div>
-
-        ${list.length?'':'<div class="loading">Пока нет избранных героев</div>'}
-
-    `;
-
-}
-
-// MAP
-
-function renderMap() {
-
-    document.getElementById('map').innerHTML = `
-
-        <h2>КАРТА ВАРДОВ</h2>
-
-        <div class="chips" id="mapFilters">
-
-            <button data-phase="early" class="active">0–10 МИН</button>
-
-            <button data-phase="mid">10–25 МИН</button>
-
-            <button data-phase="late">25+ МИН</button>
-
-        </div>
-
-        <svg id="mapSvg" viewBox="0 0 100 100">
-
-            <rect width="100" height="100" fill="#101820"/>
-
-            <path d="M5 95 L95 5"
-            stroke="#254b62" stroke-width="9"/>
-
-            <path d="M5 5 L95 95"
-            stroke="#252c35" stroke-width="3"/>
-
-            <circle cx="20" cy="80" r="12"
-            fill="#143d2b"/>
-
-            <circle cx="80" cy="20" r="12"
-            fill="#54251d"/>
-
-            <text x="20" y="82"
-            text-anchor="middle" fill="white" font-size="4">
-                RADIANT
-            </text>
-
-            <text x="80" y="22"
-            text-anchor="middle" fill="white" font-size="4">
-                DIRE
-            </text>
-
-            <g id="mapSpots"></g>
-
-        </svg>
-
-        <div class="tip" id="mapTip">
-            Выбери точку на карте.
-        </div>
-
-    `;
-
-    const spots={
-
-        early:[
-            [25,25,'Контроль верхней руны и обзор реки.'],
-            [70,75,'Контроль нижней руны.'],
-            [40,20,'Обзор подходов к лесу.']
-        ],
-
-        mid:[
-            [77,67,'Контроль подходов к Рошану.'],
-            [50,50,'Обзор центральной части карты.'],
-            [25,65,'Защита своего леса.']
-        ],
-
-        late:[
-            [80,22,'Обзор территории Dire.'],
-            [20,80,'Защита территории Radiant.'],
-            [77,67,'Контроль Рошана.']
-        ]
-
-    };
-
-    function draw(phase) {
-
-        const group=document.getElementById('mapSpots');
-
-        group.innerHTML=spots[phase].map((s,i)=>`
-
-            <g data-i="${i}" style="cursor:pointer">
-
-                <circle cx="${s[0]}" cy="${s[1]}"
-                r="3" fill="#c8ff3d"/>
-
-                <text x="${s[0]}" y="${s[1]-5}"
-                fill="#c8ff3d"
-                font-size="4"
-                text-anchor="middle">${i+1}</text>
-
-            </g>
-
-        `).join('');
-
-        group.querySelectorAll('g').forEach(el=>{
-
-            el.onclick=()=>{
-
-                const s=spots[phase][+el.dataset.i];
-
-                document.getElementById('mapTip').textContent=s[2];
-
-            };
-
-        });
-
-    }
-
-    draw('early');
-
-    document.getElementById('mapFilters').onclick=e=>{
-
-        const b=e.target.closest('button');
-
-        if(!b) return;
-
-        document.querySelectorAll('#mapFilters button').forEach(x=>{
-            x.classList.toggle('active',x===b);
-        });
-
-        draw(b.dataset.phase);
-
-    };
-
-}
-
-// ROLES
-
-function renderRoles() {
-
-    const roles=[
-
-        {
-            name:'КЕРРИ · POS 1',
-            desc:'Основной источник урона команды.',
-            tips:[
-                'Стабильно фарми.',
-                'Следи за миникартой.',
-                'Покупай защитные предметы по ситуации.',
-                'Выбирай правильные моменты для драки.'
-            ]
-        },
-
-        {
-            name:'МИД · POS 2',
-            desc:'Контроль темпа игры.',
-            tips:[
-                'Следи за рунами.',
-                'Помогай боковым линиям.',
-                'Контролируй центральную линию.',
-                'Не забывай про фарм.'
-            ]
-        },
-
-        {
-            name:'ОФФЛЕЙН · POS 3',
-            desc:'Инициация и создание пространства.',
-            tips:[
-                'Создавай давление.',
-                'Помогай команде начинать драки.',
-                'Контролируй вражеского керри.',
-                'Не забывай про обзор.'
-            ]
-        },
-
-        {
-            name:'САППОРТ · POS 4',
-            desc:'Ротации и помощь команде.',
-            tips:[
-                'Помогай миду.',
-                'Контролируй руны.',
-                'Создавай пространство.',
-                'Помогай с обзором.'
-            ]
-        },
-
-        {
-            name:'ХАРД САППОРТ · POS 5',
-            desc:'Защита керри и командная поддержка.',
-            tips:[
-                'Помогай керри на линии.',
-                'Следи за вардами.',
-                'Покупай командные предметы.',
-                'Сохраняй позицию в драках.'
-            ]
-        }
-
-    ];
-
-    document.getElementById('roles').innerHTML =
-        roles.map(r=>`
-
-            <div class="card">
-
-                <h2>${r.name}</h2>
-
-                <div class="small">${r.desc}</div>
-
-                ${r.tips.map(t=>`
-
-                    <div class="tip" style="margin-top:7px">
-                        › ${t}
-                    </div>
-
-                `).join('')}
-
-            </div>
-
-        `).join('');
-
-}
-
-// CLOSE
-
-function closeSheet() {
-
-    document.getElementById('sheet').classList.remove('active');
-
-    document.getElementById('back').classList.remove('active');
-
-}
-
-document.getElementById('back').onclick=closeSheet;
-
-// CLICK HANDLER
-
-document.addEventListener('click',e=>{
-
-    const hero=e.target.closest('[data-hero]');
-
-    const build=e.target.closest('[data-build]');
-
-    if(hero) openHero(+hero.dataset.hero);
-
-    if(build) loadBuild(+build.dataset.build);
-
-});
-
-// LOAD DATA
-
-async function boot() {
-
-    document.getElementById('status').textContent='Загрузка...';
-
-    try {
-
-        const [heroes,stats,items]=await Promise.all([
-
-            request(API+'/heroes','heroes'),
-
-            request(API+'/heroStats','stats'),
-
-            request(API+'/constants/items','items')
-
+        const [popularity, matchups] = await Promise.all([
+            api(`/heroes/${id}/itemPopularity`),
+            api(`/heroes/${id}/matchups`)
         ]);
 
-        HEROES=heroes;
+        const stat = heroStats.find(h => h.id === id);
+        const rate = stat ? winRate(stat).toFixed(1) : "—";
 
-        STATS=stats;
+        const starting = getPopularityItems(popularity, "start_game_items");
+        const early = getPopularityItems(popularity, "early_game_items");
+        const mid = getPopularityItems(popularity, "mid_game_items");
+        const late = getPopularityItems(popularity, "late_game_items");
 
-        ITEMS=items;
+        const bestAgainst = [...matchups]
+            .filter(x => x.games_played > 0)
+            .sort((a, b) => {
+                const rateA = a.wins / a.games_played;
+                const rateB = b.wins / b.games_played;
+                return rateB - rateA;
+            })
+            .slice(0, 5);
 
-        BY_ID={};
-
-        STATS.forEach(s=>BY_ID[s.id]=s);
-
-        document.getElementById('status').textContent=
-            'OPENDOTA · '+new Date().toLocaleTimeString('ru-RU');
-
-        renderCurrent();
-
-    } catch(e) {
-
-        document.getElementById('status').textContent='ОШИБКА СЕТИ';
-
-        document.getElementById('rate').innerHTML=`
-
-            <div class="loading">
-                Не удалось загрузить данные OpenDota.
-                <br><br>
-                Проверь интернет и нажми обновить.
+        $("modalBody").innerHTML = `
+            <div class="modal-header">
+                <img src="${heroImage(hero)}">
+                <div>
+                    <h2>${getHeroName(hero)}</h2>
+                    <div class="muted">${getHeroAttribute(hero)}</div>
+                </div>
             </div>
 
+            <div class="stats">
+                <div class="stat">
+                    <strong>${rate}%</strong>
+                    <span>Винрейт</span>
+                </div>
+                <div class="stat">
+                    <strong>${stat ? stat.pick.toLocaleString("ru-RU") : "—"}</strong>
+                    <span>Выборов</span>
+                </div>
+                <div class="stat">
+                    <strong>${stat ? stat.win.toLocaleString("ru-RU") : "—"}</strong>
+                    <span>Побед</span>
+                </div>
+            </div>
+
+            ${renderItems("🟢 Стартовый билд", starting)}
+            ${renderItems("⚔️ Начало игры", early)}
+            ${renderItems("🔥 Середина игры", mid)}
+            ${renderItems("🏆 Поздняя игра", late)}
+
+            <div class="build-section">
+                <div class="build-title">📊 Матчапы</div>
+                <div class="card">
+                    ${
+                        bestAgainst.length
+                        ? bestAgainst.map(m => {
+                            const enemy = heroes.find(h => h.id === m.hero_id);
+                            if (!enemy) return "";
+
+                            return `
+                                <div style="display:flex;align-items:center;gap:10px;padding:7px 0">
+                                    <img
+                                        src="${heroImage(enemy)}"
+                                        style="width:40px;height:30px;object-fit:cover;border-radius:4px"
+                                    >
+                                    <span>${getHeroName(enemy)}</span>
+                                    <span class="green" style="margin-left:auto">
+                                        ${(m.wins / m.games_played * 100).toFixed(1)}%
+                                    </span>
+                                </div>
+                            `;
+                        }).join("")
+                        : '<div class="muted">Нет данных о матчапах.</div>'
+                    }
+                </div>
+            </div>
         `;
 
+    } catch (error) {
+        $("modalBody").innerHTML += `
+            <div class="error">
+                Не удалось загрузить часть информации. Попробуй ещё раз позже.
+            </div>
+        `;
+        console.error(error);
     }
-
 }
 
-// REFRESH
+function closeModal() {
+    $("heroModal").style.display = "none";
+}
 
-document.getElementById('reload').onclick=()=>{
+$("heroModal").addEventListener("click", e => {
+    if (e.target === $("heroModal")) closeModal();
+});
 
-    Object.keys(localStorage)
-        .filter(k=>k.startsWith('dota_'))
-        .forEach(k=>localStorage.removeItem(k));
+document.querySelectorAll("nav button").forEach(button => {
+    button.addEventListener("click", () => {
+        document.querySelectorAll("nav button").forEach(b =>
+            b.classList.remove("active")
+        );
 
-    boot();
+        document.querySelectorAll(".page").forEach(p =>
+            p.classList.remove("active")
+        );
 
-};
+        button.classList.add("active");
+        $(button.dataset.page).classList.add("active");
+    });
+});
 
-// START
+$("heroSearch").addEventListener("input", e => {
+    const query = e.target.value.toLowerCase();
 
-boot();
+    renderHeroes(
+        heroes.filter(h =>
+            getHeroName(h).toLowerCase().includes(query)
+        )
+    );
+});
 
+$("buildSearch").addEventListener("input", e => {
+    const query = e.target.value.toLowerCase();
+
+    renderBuildGrid(
+        heroes.filter(h =>
+            getHeroName(h).toLowerCase().includes(query)
+        )
+    );
+});
+
+async function init() {
+    try {
+        const [heroData, statsData, itemData] = await Promise.all([
+            api("/heroes"),
+            api("/heroStats"),
+            api("/constants/items")
+        ]);
+
+        heroes = heroData;
+        heroStats = statsData;
+        items = itemData;
+
+        renderHeroes();
+        renderBuildGrid();
+        renderRating();
+
+    } catch (error) {
+        console.error(error);
+
+        $("heroGrid").innerHTML = `
+            <div class="error">
+                Не удалось загрузить героев. Проверь подключение к интернету и обнови страницу.
+            </div>
+        `;
+
+        $("buildGrid").innerHTML = `
+            <div class="error">Ошибка загрузки данных.</div>
+        `;
+
+        $("ratingList").innerHTML = `
+            <div class="error">Ошибка загрузки рейтинга.</div>
+        `;
+    }
+}
+
+init();
 </script>
 
 </body>
